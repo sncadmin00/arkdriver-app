@@ -7,6 +7,7 @@ import { queryClient } from '@/lib/api';
 import supabase from '@/lib/supabase';
 import { flush } from '@/lib/incidentQueue';
 import { syncRepairs } from '@/lib/repairSync';
+import { registerForPush } from '@/lib/push';
 import '@/i18n';
 
 /**
@@ -44,6 +45,22 @@ function useIncidentQueueDrain() {
   }, []);
 }
 
+/**
+ * Registers this phone for push notifications once the driver is signed in
+ * (and again after a new sign-in), so the server has a token to send to.
+ */
+function usePushRegistration() {
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) registerForPush(session.user.id);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session) registerForPush(session.user.id);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+}
+
 // Catches any render crash below the root, so drivers never get a black screen.
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
   const { t } = useTranslation();
@@ -65,6 +82,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 
 export default function RootLayout() {
   useIncidentQueueDrain();
+  usePushRegistration();
 
   return (
     <QueryClientProvider client={queryClient}>

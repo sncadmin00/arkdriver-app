@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchLoads } from '@/lib/api';
 import Countdown from '@/components/Countdown';
 import type { Load } from '@/types';
+import { matchesLoad, hasPrice } from '@/lib/loadSearch';
 
 const STATUS_COLORS: Record<string, string> = {
   booked: '#3B82F6',
@@ -34,6 +35,7 @@ const styles = StyleSheet.create({
   footer: { borderTopColor: '#374151', borderTopWidth: 1, marginTop: 6, paddingTop: 10 },
   miles: { color: '#F59E0B', fontWeight: '600', fontSize: 13 },
   empty: { color: '#6B7280', textAlign: 'center', marginTop: 40 },
+  search: { backgroundColor: '#111827', color: '#FFFFFF', borderRadius: 12, borderColor: '#374151', borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, marginTop: 14 },
   tabs: { flexDirection: 'row', marginTop: 14 },
   tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 14, marginRight: 8, backgroundColor: '#374151' },
   tabOn: { backgroundColor: '#F59E0B' },
@@ -54,16 +56,30 @@ export default function LoadsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const [scope, setScope] = useState('active');
+  const [query, setQuery] = useState('');
   const { data: loads, isLoading, error } = useQuery({
     queryKey: ['loads', scope],
     queryFn: () => fetchLoads(scope === 'history' ? 'history' : undefined),
   });
+
+  const shown = query.trim() ? (loads ?? []).filter((l: Load) => matchesLoad(l, query)) : loads;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.title}>{t('loads.title')}</Text>
+          <TextInput
+            style={styles.search}
+            value={query}
+            onChangeText={setQuery}
+            placeholder={hasPrice(loads) ? t('loads.searchPlaceholderPrice') : t('loads.searchPlaceholder')}
+            placeholderTextColor="#6B7280"
+            autoCapitalize="none"
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+            returnKeyType="search"
+          />
           <View style={styles.tabs}>
             <TouchableOpacity
               style={[styles.tab, scope === 'active' && styles.tabOn]}
@@ -85,9 +101,12 @@ export default function LoadsScreen() {
           <Text style={[styles.empty, { color: '#EF4444' }]}>{error.message}</Text>
         ) : !loads?.length ? (
           <Text style={styles.empty}>{scope === 'history' ? t('loads.noHistory') : t('loads.noActive')}</Text>
+        ) : !shown?.length ? (
+          <Text style={styles.empty}>{t('loads.noResults')}</Text>
         ) : (
           <FlatList
-            data={loads}
+            data={shown}
+            keyboardShouldPersistTaps="handled"
             keyExtractor={(item: Load) => item.id}
             contentContainerStyle={styles.list}
             renderItem={({ item }: { item: Load }) => (

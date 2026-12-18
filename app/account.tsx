@@ -33,6 +33,10 @@ const s = StyleSheet.create({
   callQuietText: { color: '#9CA3AF', fontSize: 14, fontWeight: '500' },
   item: { paddingVertical: 14, borderBottomColor: '#374151', borderBottomWidth: 1 },
   itemLast: { borderBottomWidth: 0 },
+  workCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#2A3649', borderColor: '#F59E0B', borderWidth: 1.5, borderRadius: 12, paddingVertical: 18, paddingHorizontal: 16, marginBottom: 12 },
+  workTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  workSub: { color: '#CBD5E1', fontSize: 13, marginTop: 4, lineHeight: 18 },
+  workChev: { color: '#F59E0B', fontSize: 30, fontWeight: '700', marginLeft: 10 },
   itemTitle: { color: '#E5E7EB', fontSize: 15, fontWeight: '500' },
   itemSub: { color: '#6B7280', fontSize: 12, marginTop: 3, lineHeight: 17 },
   soon: { color: '#6B7280', fontSize: 10, fontWeight: '700', marginTop: 4 },
@@ -155,13 +159,20 @@ export default function MoreScreen() {
           </View>
 
           <Text style={s.section}>{t('home.work')}</Text>
-          <View style={[s.card, { marginBottom: 20 }]}>
-
-            <TouchableOpacity style={[s.item, s.itemLast]} onPress={() => router.push('/compliance')}>
-              <Text style={s.itemTitle}>{t('more.compliance')}</Text>
-              <Text style={s.itemSub}>{t('more.complianceSub')}</Text>
+          {[
+            { route: '/bonuses', title: t('bonusesFines.title'), sub: t('bonusesFines.sub') },
+            { route: '/stats', title: t('stats.title'), sub: t('stats.sub') },
+            { route: '/compliance', title: t('more.compliance'), sub: t('more.complianceSub') },
+          ].map((c) => (
+            <TouchableOpacity key={c.route} style={s.workCard} onPress={() => router.push(c.route as any)}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.workTitle}>{c.title}</Text>
+                <Text style={s.workSub}>{c.sub}</Text>
+              </View>
+              <Text style={s.workChev}>›</Text>
             </TouchableOpacity>
-          </View>
+          ))}
+          <View style={{ height: 10 }} />
 
           {emergency ? (
             <>

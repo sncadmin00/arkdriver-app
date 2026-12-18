@@ -27,6 +27,10 @@ export interface Load {
   deliverTime?: string;
   commodity?: string;
   weightLbs?: number;
+  /** Broker / customer name (same as load detail customer.name). */
+  brokerName?: string | null;
+  /** Driver pay; only for owner-operator / lease operator, null for company drivers. */
+  driverPay?: number | null;
   [key: string]: any;
 }
 export interface MaintenanceRecord {

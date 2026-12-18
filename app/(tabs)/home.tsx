@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Header from '@/components/Header';
 import Countdown from '@/components/Countdown';
+import InspectionIcon from '@/components/InspectionIcon';
+import TruckFolderIcon from '@/components/TruckFolderIcon';
 import { readMap, visible } from '@/lib/announcements';
 import {
   fetchProfile, fetchLoads, fetchSettlement, setOffStatus,
@@ -96,6 +98,9 @@ function cityState(addr) {
 
 const money = (n) =>
   typeof n === 'number' ? `$${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—';
+
+// "On the road" services are not ready yet — flip to true to show them again.
+const SHOW_SERVICES = false;
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -260,6 +265,18 @@ export default function HomeScreen() {
           </>
         ) : null}
 
+        {carrier && (carrier.legalName || carrier.mc || carrier.dot || carrier.address) ? (
+          <View style={{ marginTop: 16, marginBottom: 2 }}>
+            {carrier.legalName ? <Text style={s.carrierName}>{carrier.legalName}</Text> : null}
+            {(carrier.mc || carrier.dot) ? (
+              <Text style={s.carrier}>
+                {[carrier.mc ? `MC ${carrier.mc}` : null, carrier.dot ? `DOT ${carrier.dot}` : null].filter(Boolean).join('  ·  ')}
+              </Text>
+            ) : null}
+            {carrier.address ? <Text style={s.carrier}>{carrier.address}</Text> : null}
+          </View>
+        ) : null}
+
         <Text style={[s.section, {}]}>{t('home.driverCard')}</Text>
         <View style={[s.card, { marginBottom: 4 }]}>
           <Text style={s.loadId}>{driver?.driverName ?? '—'}</Text>
@@ -381,32 +398,55 @@ export default function HomeScreen() {
         ) : null}
 
         <TouchableOpacity
-          style={[s.card, { marginTop: 20 }]}
+          style={[s.card, { marginTop: 20, paddingVertical: 20, backgroundColor: '#2A3649', borderColor: '#F59E0B', borderWidth: 1.5 }]}
           onPress={() => router.push('/compliance?tab=truck')}
         >
-          <View style={s.payRow}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={s.svcName}>{t('home.truckFolder')}</Text>
-              <Text style={s.svcSub}>{t('home.truckFolderSub')}</Text>
+          <View style={[s.payRow, { alignItems: 'center' }]}>
+            <View style={{
+              width: 48, height: 48, borderRadius: 24, marginRight: 14,
+              alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(245,158,11,0.18)',
+            }}>
+              <TruckFolderIcon color="#F59E0B" size={26} />
             </View>
-            <Text style={s.chev}>›</Text>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={[s.svcName, { color: '#FFFFFF', fontSize: 18, fontWeight: '700' }]}>{t('home.truckFolder')}</Text>
+              <Text style={[s.svcSub, { color: '#CBD5E1', fontSize: 13 }]}>{t('home.truckFolderSub')}</Text>
+            </View>
+            <Text style={[s.chev, { color: '#F59E0B', fontSize: 28, fontWeight: '700' }]}>›</Text>
           </View>
         </TouchableOpacity>
 
         <Text style={s.section}>{t('home.pti')}</Text>
         <TouchableOpacity
-          style={[s.card, !inspectedToday && { borderColor: '#EAB308' }]}
+          style={[
+            s.card,
+            { paddingVertical: 24 },
+            !inspectedToday && { borderColor: '#EAB308', borderWidth: 2, backgroundColor: '#2B2610' },
+          ]}
           onPress={() => router.push('/inspection')}
         >
-          <View style={s.payRow}>
-            <Text style={[s.alertText, { color: inspectedToday ? '#10B981' : '#EAB308', fontWeight: '600' }]}>
-              {inspectedToday ? `✓ ${t('home.ptiDone')}` : t('home.inspectionDue')}
-            </Text>
-            {!inspectedToday ? <Text style={s.btnGhostText}>{t('home.ptiDo')} ›</Text> : null}
+          <View style={[s.payRow, { alignItems: 'center' }]}>
+            <View style={{
+              width: 48, height: 48, borderRadius: 24, marginRight: 14,
+              alignItems: 'center', justifyContent: 'center',
+              backgroundColor: inspectedToday ? 'rgba(16,185,129,0.15)' : 'rgba(234,179,8,0.18)',
+            }}>
+              <InspectionIcon color={inspectedToday ? '#10B981' : '#EAB308'} size={30} />
+            </View>
+            {inspectedToday ? (
+              <Text style={[s.alertText, { color: '#10B981', fontWeight: '700', fontSize: 17, flex: 1, paddingRight: 12 }]}>
+                {`✓ ${t('home.ptiDone')}`}
+              </Text>
+            ) : (
+              <>
+                <View style={{ flex: 1 }} />
+                <Text style={{ color: '#EAB308', fontWeight: '700', fontSize: 22 }}>{t('home.ptiStart')} ›</Text>
+              </>
+            )}
           </View>
         </TouchableOpacity>
 
-        {svc.length ? (
+        {SHOW_SERVICES && svc.length ? (
           <>
             <Text style={s.section}>{t('home.services')}</Text>
             <View style={s.card}>
