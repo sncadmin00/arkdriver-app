@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "241111370493",
+    "project_id": "ark-driver-ce467",
+    "storage_bucket": "ark-driver-ce467.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:241111370493:android:1410a0373da2fa80e20c94",
+        "android_client_info": {
+          "package_name": "com.arkcarriers.driver"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9tzKCI570Cmle2wQYuewiDc9dJn3ti5M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

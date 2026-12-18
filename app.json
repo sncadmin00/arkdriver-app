@@ -27,6 +27,7 @@
     },
     "android": {
       "package": "com.arkcarriers.driver",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0F14"
