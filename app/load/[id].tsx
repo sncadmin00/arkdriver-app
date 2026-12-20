@@ -1,72 +1,71 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Linking, Modal } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Linking, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Countdown from '@/components/Countdown';
+import { makeStyles, useTheme } from '@/lib/theme';
+import { chipFor } from '@/lib/statusChips';
 import { fetchLoadDetail, checkInStop, fetchSettlement, fetchNavigation, fetchProfile, mondayOf, ApiError } from '@/lib/api';
 
-const STATUS_COLORS: Record<string, string> = {
-  booked: '#3B82F6', dispatched: '#8B5CF6', at_pickup: '#EAB308',
-  in_transit: '#F59E0B', at_delivery: '#EAB308', delivered: '#10B981',
-};
-
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 16 },
-  back: { color: '#F59E0B', fontSize: 15, marginBottom: 8 },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingBottom: 16 },
+  back: { color: c.accentText, fontSize: 15, marginBottom: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#FFFFFF' },
-  ref: { color: '#6B7280', fontSize: 12, marginTop: 4 },
+  title: { fontSize: 24, fontWeight: 'bold', color: c.text },
+  ref: { color: c.textMuted, fontSize: 12, marginTop: 4 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
-  badgeText: { color: '#FFF', fontSize: 11, fontWeight: '700' },
+  badgeText: { fontSize: 11, fontWeight: '700' },
   body: { padding: 20, paddingBottom: 40 },
-  section: { color: '#6B7280', fontSize: 11, fontWeight: '700', marginBottom: 10, letterSpacing: 0.6, marginTop: 4 },
-  card: { backgroundColor: '#1F2937', borderRadius: 12, padding: 16, marginBottom: 20, borderColor: '#374151', borderWidth: 1 },
-  active: { borderColor: '#F59E0B', borderWidth: 2 },
-  kind: { color: '#6B7280', fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
-  addr: { color: '#FFFFFF', fontSize: 16, lineHeight: 23, marginTop: 6, fontWeight: '500' },
-  when: { color: '#9CA3AF', fontSize: 12, marginTop: 6 },
-  stamp: { color: '#10B981', fontSize: 11, marginTop: 4 },
-  btn: { borderRadius: 8, paddingVertical: 15, alignItems: 'center', marginTop: 14, backgroundColor: '#F59E0B' },
-  btnOff: { backgroundColor: '#374151' },
-  btnText: { color: '#0B0F14', fontWeight: '700', fontSize: 15 },
-  btnOffText: { color: '#6B7280', fontWeight: '600', fontSize: 15 },
-  missing: { color: '#EAB308', fontSize: 12, marginTop: 12, lineHeight: 18 },
-  note: { color: '#6B7280', fontSize: 12, marginTop: 12, lineHeight: 18 },
+  section: { color: c.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 10, letterSpacing: 0.6, marginTop: 4 },
+  card: { backgroundColor: c.card, borderRadius: 12, padding: 16, marginBottom: 20, borderColor: c.border, borderWidth: 1 },
+  active: { borderColor: c.accent, borderWidth: 2 },
+  kind: { color: c.textMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
+  addr: { color: c.text, fontSize: 16, lineHeight: 23, marginTop: 6, fontWeight: '500' },
+  when: { color: c.textSecondary, fontSize: 12, marginTop: 6 },
+  stamp: { color: c.success, fontSize: 11, marginTop: 4 },
+  btn: { borderRadius: 8, paddingVertical: 15, alignItems: 'center', marginTop: 14, backgroundColor: c.accent },
+  btnOff: { backgroundColor: c.border },
+  btnText: { color: c.onAccent, fontWeight: '700', fontSize: 15 },
+  btnOffText: { color: c.textMuted, fontWeight: '600', fontSize: 15 },
+  missing: { color: c.warning, fontSize: 12, marginTop: 12, lineHeight: 18 },
+  note: { color: c.textMuted, fontSize: 12, marginTop: 12, lineHeight: 18 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7 },
-  label: { color: '#9CA3AF', fontSize: 13 },
-  value: { color: '#E5E7EB', fontSize: 13, fontWeight: '500', flexShrink: 1, textAlign: 'right' },
-  link: { color: '#F59E0B', fontSize: 13, fontWeight: '600' },
-  instructions: { color: '#E5E7EB', fontSize: 13, lineHeight: 21 },
+  label: { color: c.textSecondary, fontSize: 13 },
+  value: { color: c.text, fontSize: 13, fontWeight: '500', flexShrink: 1, textAlign: 'right' },
+  link: { color: c.accentText, fontSize: 13, fontWeight: '600' },
+  instructions: { color: c.text, fontSize: 13, lineHeight: 21 },
   step: { flexDirection: 'row', marginBottom: 14 },
   dot: { width: 12, height: 12, borderRadius: 6, marginTop: 4, marginRight: 12 },
-  stepAddr: { color: '#E5E7EB', fontSize: 13, lineHeight: 19 },
-  stepAddrOff: { color: '#4B5563' },
-  done: { color: '#10B981', fontSize: 11, marginTop: 2 },
-  upload: { borderColor: '#F59E0B', borderWidth: 1, borderRadius: 8, paddingVertical: 12, alignItems: 'center', marginBottom: 8 },
-  uploadText: { color: '#F59E0B', fontWeight: '600', fontSize: 14 },
-  err: { color: '#EF4444', fontSize: 13 },
+  stepAddr: { color: c.text, fontSize: 13, lineHeight: 19 },
+  stepAddrOff: { color: c.textFaint },
+  done: { color: c.success, fontSize: 11, marginTop: 2 },
+  upload: { borderColor: c.accent, borderWidth: 1, borderRadius: 8, paddingVertical: 12, alignItems: 'center', marginBottom: 8 },
+  uploadText: { color: c.accentText, fontWeight: '600', fontSize: 14 },
+  err: { color: c.danger, fontSize: 13 },
   navRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  nav: { backgroundColor: '#374151', borderRadius: 8, paddingVertical: 13, alignItems: 'center' },
-  navGo: { backgroundColor: '#F59E0B' },
-  navGoText: { color: '#0B0F14', fontWeight: '700', fontSize: 15 },
-  navText: { color: '#F59E0B', fontWeight: '700', fontSize: 15 },
-  sheetWrap: { flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#1F2937', borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: 36 },
-  sheetTitle: { color: '#6B7280', fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8 },
-  sheetItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15, borderBottomColor: '#374151', borderBottomWidth: 1 },
-  sheetName: { color: '#FFFFFF', fontSize: 16, flex: 1 },
+  nav: { backgroundColor: c.border, borderRadius: 8, paddingVertical: 13, alignItems: 'center' },
+  navGo: { backgroundColor: c.accent },
+  navGoText: { color: c.onAccent, fontWeight: '700', fontSize: 15 },
+  navText: { color: c.accentText, fontWeight: '700', fontSize: 15 },
+  sheetWrap: { flex: 1, backgroundColor: c.overlay, justifyContent: 'flex-end' },
+  sheet: { backgroundColor: c.card, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: 36 },
+  sheetTitle: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8 },
+  sheetItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15, borderBottomColor: c.border, borderBottomWidth: 1 },
+  sheetName: { color: c.text, fontSize: 16, flex: 1 },
   sheetTag: { color: '#10B981', fontSize: 9, fontWeight: '700', backgroundColor: '#10B98120', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   sheetTagCar: { color: '#EAB308', backgroundColor: '#EAB30820' },
   sheetCancel: { paddingVertical: 15, alignItems: 'center', marginTop: 6 },
-  sheetCancelText: { color: '#F59E0B', fontSize: 16, fontWeight: '600' },
-  closed: { color: '#10B981', fontSize: 14, fontWeight: '600', textAlign: 'center', paddingVertical: 20 },
-});
+  sheetCancelText: { color: c.accentText, fontSize: 16, fontWeight: '600' },
+  closed: { color: c.success, fontSize: 14, fontWeight: '600', textAlign: 'center', paddingVertical: 20 },
+}));
+
 
 function Row({ label, value }: { label: string; value?: string | number | null }) {
+  const s = useS();
   if (value === null || value === undefined || value === '') return null;
   return (
     <View style={s.row}>
@@ -81,6 +80,8 @@ export default function LoadDetail() {
   const router = useRouter();
   const qc = useQueryClient();
   const { t } = useTranslation();
+  const s = useS();
+  const { c: pal, mode } = useTheme();
   const { data: prof } = useQuery({ queryKey: ['profile'], queryFn: fetchProfile });
 
   const { data, isLoading, error } = useQuery({
@@ -215,8 +216,8 @@ export default function LoadDetail() {
           <View style={s.titleRow}>
             <Text style={s.title}>{id}</Text>
             {load?.status && (
-              <View style={[s.badge, { backgroundColor: STATUS_COLORS[load.status] ?? '#4B5563' }]}>
-                <Text style={s.badgeText}>{String(load.status).replace('_', ' ').toUpperCase()}</Text>
+              <View style={[s.badge, { backgroundColor: chipFor(mode, load.status).bg }]}>
+                <Text style={[s.badgeText, { color: chipFor(mode, load.status).fg }]}>{String(load.status).replace('_', ' ').toUpperCase()}</Text>
               </View>
             )}
           </View>
@@ -224,7 +225,7 @@ export default function LoadDetail() {
         </View>
 
         <View style={s.body}>
-          {isLoading && <ActivityIndicator color="#F59E0B" />}
+          {isLoading && <ActivityIndicator color={pal.accent} />}
           {error && <Text style={s.err}>{(error as Error).message}</Text>}
 
           {current ? (
@@ -325,7 +326,7 @@ export default function LoadDetail() {
               <Text style={s.section}>{t('load.allStops')}</Text>
               <View style={s.card}>
                 {stops.map((stop: any, i: number) => {
-                  const color = stop.complete ? '#10B981' : stop.current ? '#F59E0B' : '#374151';
+                  const color = stop.complete ? pal.success : stop.current ? pal.accent : pal.textFaint;
                   return (
                     <View key={i} style={s.step}>
                       <View style={[s.dot, { backgroundColor: color }]} />
@@ -368,7 +369,7 @@ export default function LoadDetail() {
             {payLine ? (
               <View style={s.row}>
                 <Text style={s.label}>{t('load.payEstimate')}</Text>
-                <Text style={[s.value, { color: '#EAB308' }]}>
+                <Text style={[s.value, { color: pal.warning }]}>
                   ${payLine.pay?.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </Text>
               </View>

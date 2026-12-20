@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Linking, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, Linking, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -7,57 +7,61 @@ import supabase from '@/lib/supabase';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES, setLanguage } from '@/i18n';
 import { setDriverLanguage } from '@/lib/api';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 18 },
-  back: { color: '#F59E0B', fontSize: 15, marginBottom: 10 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#FFFFFF' },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingBottom: 18 },
+  back: { color: c.accentText, fontSize: 15, marginBottom: 10 },
+  title: { fontSize: 24, fontWeight: 'bold', color: c.text },
   body: { padding: 20, paddingBottom: 50 },
-  section: { color: '#6B7280', fontSize: 11, fontWeight: '700', marginBottom: 10, letterSpacing: 0.6, marginTop: 8 },
-  card: { backgroundColor: '#1F2937', borderRadius: 12, padding: 16, marginBottom: 20, borderColor: '#374151', borderWidth: 1 },
-  name: { color: '#FFFFFF', fontSize: 19, fontWeight: '700' },
-  sub: { color: '#9CA3AF', fontSize: 13, marginTop: 3 },
+  section: { color: c.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 10, letterSpacing: 0.6, marginTop: 8 },
+  card: { backgroundColor: c.card, borderRadius: 12, padding: 16, marginBottom: 20, borderColor: c.border, borderWidth: 1, ...c.cardFx },
+  name: { color: c.text, fontSize: 19, fontWeight: '700' },
+  sub: { color: c.textSecondary, fontSize: 13, marginTop: 3 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7 },
-  label: { color: '#9CA3AF', fontSize: 13 },
-  value: { color: '#E5E7EB', fontSize: 13, fontWeight: '500' },
-  divider: { height: 1, backgroundColor: '#374151', marginVertical: 12 },
-  dutyBtn: { borderColor: '#F59E0B', borderWidth: 1, borderRadius: 8, paddingVertical: 12, alignItems: 'center', marginTop: 14 },
-  dutyBtnOn: { borderColor: '#10B981', backgroundColor: '#10B98115' },
-  dutyText: { color: '#F59E0B', fontWeight: '600', fontSize: 14 },
-  dutyTextOn: { color: '#10B981' },
+  label: { color: c.textSecondary, fontSize: 13 },
+  value: { color: c.text, fontSize: 13, fontWeight: '500' },
+  divider: { height: 1, backgroundColor: c.border, marginVertical: 12 },
+  dutyBtn: { borderColor: c.accent, borderWidth: 1, borderRadius: 8, paddingVertical: 12, alignItems: 'center', marginTop: 14 },
+  dutyBtnOn: { borderColor: c.success, backgroundColor: '#10B98115' },
+  dutyText: { color: c.accentText, fontWeight: '600', fontSize: 14 },
+  dutyTextOn: { color: c.success },
   reportLoud: { backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 17, alignItems: 'center' },
   reportLoudText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  callQuiet: { borderColor: '#4B5563', borderWidth: 1, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 10 },
-  callQuietText: { color: '#9CA3AF', fontSize: 14, fontWeight: '500' },
-  item: { paddingVertical: 14, borderBottomColor: '#374151', borderBottomWidth: 1 },
+  callQuiet: { backgroundColor: c.card, borderColor: c.textFaint, borderWidth: 1, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 10 },
+  callQuietText: { color: c.text, fontSize: 14, fontWeight: '500' },
+  item: { paddingVertical: 14, borderBottomColor: c.border, borderBottomWidth: 1 },
   itemLast: { borderBottomWidth: 0 },
-  workCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#2A3649', borderColor: '#F59E0B', borderWidth: 1.5, borderRadius: 12, paddingVertical: 18, paddingHorizontal: 16, marginBottom: 12 },
-  workTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
-  workSub: { color: '#CBD5E1', fontSize: 13, marginTop: 4, lineHeight: 18 },
-  workChev: { color: '#F59E0B', fontSize: 30, fontWeight: '700', marginLeft: 10 },
-  itemTitle: { color: '#E5E7EB', fontSize: 15, fontWeight: '500' },
-  itemSub: { color: '#6B7280', fontSize: 12, marginTop: 3, lineHeight: 17 },
-  soon: { color: '#6B7280', fontSize: 10, fontWeight: '700', marginTop: 4 },
+  workCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.cardHi, borderColor: c.accent, borderWidth: 1.5, borderRadius: 12, paddingVertical: 18, paddingHorizontal: 16, marginBottom: 12 },
+  workTitle: { color: c.text, fontSize: 18, fontWeight: '700' },
+  workSub: { color: c.textSecondary, fontSize: 13, marginTop: 4, lineHeight: 18 },
+  workChev: { color: c.accentText, fontSize: 30, fontWeight: '700', marginLeft: 10 },
+  itemTitle: { color: c.text, fontSize: 15, fontWeight: '500' },
+  itemSub: { color: c.textMuted, fontSize: 12, marginTop: 3, lineHeight: 17 },
+  soon: { color: c.textMuted, fontSize: 10, fontWeight: '700', marginTop: 4 },
   report: { borderColor: '#DC2626', borderWidth: 1, borderRadius: 12, paddingVertical: 15, alignItems: 'center', marginBottom: 10 },
-  reportText: { color: '#EF4444', fontSize: 15, fontWeight: '600' },
+  reportText: { color: c.danger, fontSize: 15, fontWeight: '600' },
   sos: { backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 17, alignItems: 'center', marginBottom: 20 },
   sosText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   sosSub: { color: '#FCA5A5', fontSize: 12, marginTop: 3 },
-  ann: { paddingVertical: 12, borderBottomColor: '#374151', borderBottomWidth: 1 },
-  annTitle: { color: '#E5E7EB', fontSize: 14, fontWeight: '600' },
-  annBody: { color: '#9CA3AF', fontSize: 13, marginTop: 4, lineHeight: 19 },
-  annDate: { color: '#6B7280', fontSize: 11, marginTop: 5 },
-  empty: { color: '#6B7280', fontSize: 13 },
-  out: { borderColor: '#EF4444', borderWidth: 1, borderRadius: 8, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
-  outText: { color: '#EF4444', fontSize: 15, fontWeight: '600' },
-});
+  ann: { paddingVertical: 12, borderBottomColor: c.border, borderBottomWidth: 1 },
+  annTitle: { color: c.text, fontSize: 14, fontWeight: '600' },
+  annBody: { color: c.textSecondary, fontSize: 13, marginTop: 4, lineHeight: 19 },
+  annDate: { color: c.textMuted, fontSize: 11, marginTop: 5 },
+  empty: { color: c.textMuted, fontSize: 13 },
+  out: { borderColor: c.danger, borderWidth: 1, borderRadius: 8, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
+  outText: { color: c.danger, fontSize: 15, fontWeight: '600' },
+}));
+
 
 export default function MoreScreen() {
   const router = useRouter();
   const qc = useQueryClient();
   const { t, i18n } = useTranslation();
+  const s = useS();
+  const { c: pal, mode, setMode } = useTheme();
 
   const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: fetchProfile });
   const { data: loadsData } = useQuery({ queryKey: ['loads', 'active'], queryFn: () => fetchLoads() });
@@ -144,7 +148,7 @@ export default function MoreScreen() {
             ) : null}
             <View style={s.row}>
               <Text style={s.label}>{t('more.status')}</Text>
-              <Text style={[s.value, { color: isOff ? '#9CA3AF' : onLoad ? '#F59E0B' : '#10B981' }]}>
+              <Text style={[s.value, { color: isOff ? pal.textSecondary : onLoad ? pal.accentText : pal.success }]}>
                 {!isOff && onLoad ? onLoad.replace('_', ' ') : driver?.status ?? '—'}
               </Text>
             </View>
@@ -186,6 +190,27 @@ export default function MoreScreen() {
             </>
           ) : null}
 
+          <Text style={s.section}>{t('more.appearance')}</Text>
+          <View style={s.card}>
+            {(['night', 'day'] as const).map((m, i) => {
+              const on = mode === m;
+              return (
+                <TouchableOpacity
+                  key={m}
+                  style={[s.item, i === 1 && s.itemLast]}
+                  onPress={() => setMode(m)}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={[s.itemTitle, on && { color: pal.accentText, fontWeight: '700' }]}>
+                      {t(m === 'night' ? 'more.themeNight' : 'more.themeDay')}
+                    </Text>
+                    {on ? <Text style={{ color: pal.accentText, fontSize: 16 }}>✓</Text> : null}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
           <Text style={s.section}>{t('more.language')}</Text>
           <View style={s.card}>
             {LANGUAGES.map((lang, i) => {
@@ -201,10 +226,10 @@ export default function MoreScreen() {
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Text style={[s.itemTitle, on && { color: '#F59E0B', fontWeight: '700' }]}>
+                    <Text style={[s.itemTitle, on && { color: pal.accentText, fontWeight: '700' }]}>
                       {lang.label}
                     </Text>
-                    {on ? <Text style={{ color: '#F59E0B', fontSize: 16 }}>✓</Text> : null}
+                    {on ? <Text style={{ color: pal.accentText, fontSize: 16 }}>✓</Text> : null}
                   </View>
                 </TouchableOpacity>
               );
@@ -225,7 +250,7 @@ export default function MoreScreen() {
                 {carrier.address ? <Text style={s.itemSub}>{carrier.address}</Text> : null}
                 {carrier.phone ? (
                   <TouchableOpacity onPress={() => Linking.openURL(`tel:${String(carrier.phone).replace(/[^\d+]/g, '')}`)}>
-                    <Text style={[s.itemSub, { color: '#F59E0B', marginTop: 6 }]}>{carrier.phone}</Text>
+                    <Text style={[s.itemSub, { color: pal.accentText, marginTop: 6 }]}>{carrier.phone}</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -236,7 +261,7 @@ export default function MoreScreen() {
             style={{ paddingVertical: 14, alignItems: 'center', marginBottom: 4 }}
             onPress={() => router.push('/account-delete')}
           >
-            <Text style={{ color: '#EF4444', fontSize: 14, fontWeight: '600' }}>
+            <Text style={{ color: pal.danger, fontSize: 14, fontWeight: '600' }}>
               {t('deleteAccount.entry')}
             </Text>
           </TouchableOpacity>

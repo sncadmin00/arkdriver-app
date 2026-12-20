@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Alert, Image, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, ScrollView, Alert, Image, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -8,32 +8,36 @@ import DocumentScanner, { ResponseType } from 'react-native-document-scanner-plu
 import { PDFDocument } from 'pdf-lib';
 import { uploadDocument, ApiError } from '@/lib/api';
 import { useTranslation } from 'react-i18next';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 16 },
-  back: { color: '#F59E0B', fontSize: 15, marginBottom: 8 },
-  title: { fontSize: 22, fontWeight: 'bold', color: '#FFFFFF' },
-  sub: { color: '#9CA3AF', fontSize: 13, marginTop: 4 },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingBottom: 16 },
+  back: { color: c.accentText, fontSize: 15, marginBottom: 8 },
+  title: { fontSize: 22, fontWeight: 'bold', color: c.text },
+  sub: { color: c.textSecondary, fontSize: 13, marginTop: 4 },
   body: { padding: 20, paddingBottom: 60 },
-  section: { color: '#6B7280', fontSize: 11, fontWeight: '700', marginBottom: 10, letterSpacing: 0.6, marginTop: 8 },
-  pick: { backgroundColor: '#1F2937', borderRadius: 12, borderColor: '#374151', borderWidth: 1, borderStyle: 'dashed', paddingVertical: 30, alignItems: 'center' },
-  pickText: { color: '#F59E0B', fontWeight: '600', fontSize: 15 },
-  pickHint: { color: '#6B7280', fontSize: 12, marginTop: 6 },
-  preview: { width: '100%', height: 260, borderRadius: 12, backgroundColor: '#1F2937' },
-  retake: { color: '#F59E0B', fontSize: 13, textAlign: 'center', marginTop: 10, fontWeight: '600' },
-  input: { backgroundColor: '#1F2937', borderColor: '#374151', borderWidth: 1, borderRadius: 8, padding: 13, color: '#FFFFFF', fontSize: 15 },
-  hint: { color: '#6B7280', fontSize: 11, marginTop: 6 },
-  btn: { backgroundColor: '#F59E0B', borderRadius: 8, paddingVertical: 15, alignItems: 'center', marginTop: 26 },
-  btnOff: { backgroundColor: '#374151' },
-  btnText: { color: '#0B0F14', fontWeight: '700', fontSize: 15 },
-  btnOffText: { color: '#6B7280', fontWeight: '600', fontSize: 15 },
-  size: { color: '#6B7280', fontSize: 11, textAlign: 'center', marginTop: 8 },
-});
+  section: { color: c.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 10, letterSpacing: 0.6, marginTop: 8 },
+  pick: { backgroundColor: c.card, borderRadius: 12, borderColor: c.border, borderWidth: 1, borderStyle: 'dashed', paddingVertical: 30, alignItems: 'center' },
+  pickText: { color: c.accentText, fontWeight: '600', fontSize: 15 },
+  pickHint: { color: c.textMuted, fontSize: 12, marginTop: 6 },
+  preview: { width: '100%', height: 260, borderRadius: 12, backgroundColor: c.card },
+  retake: { color: c.accentText, fontSize: 13, textAlign: 'center', marginTop: 10, fontWeight: '600' },
+  input: { backgroundColor: c.card, borderColor: c.border, borderWidth: 1, borderRadius: 8, padding: 13, color: c.text, fontSize: 15 },
+  hint: { color: c.textMuted, fontSize: 11, marginTop: 6 },
+  btn: { backgroundColor: c.accent, borderRadius: 8, paddingVertical: 15, alignItems: 'center', marginTop: 26 },
+  btnOff: { backgroundColor: c.border },
+  btnText: { color: c.onAccent, fontWeight: '700', fontSize: 15 },
+  btnOffText: { color: c.textMuted, fontWeight: '600', fontSize: 15 },
+  size: { color: c.textMuted, fontSize: 11, textAlign: 'center', marginTop: 8 },
+}));
+
 
 export default function UploadDoc() {
   const { t } = useTranslation();
+  const s = useS();
+  const { c: pal } = useTheme();
   const { id, stopIndex, docKey, kind } = useLocalSearchParams<{
     id: string; stopIndex: string; docKey: string; kind: string;
   }>();
@@ -155,7 +159,7 @@ export default function UploadDoc() {
           <TextInput
             style={s.input}
             placeholder={t('uploadDoc.signedByPh')}
-            placeholderTextColor="#6B7280"
+            placeholderTextColor={pal.textMuted}
             value={signatureName}
             onChangeText={setSignatureName}
           />
@@ -165,7 +169,7 @@ export default function UploadDoc() {
           <TextInput
             style={[s.input, { height: 80, textAlignVertical: 'top' }]}
             placeholder={t('uploadDoc.notesPh')}
-            placeholderTextColor="#6B7280"
+            placeholderTextColor={pal.textMuted}
             value={notes}
             onChangeText={setNotes}
             multiline
@@ -177,7 +181,7 @@ export default function UploadDoc() {
             onPress={() => upload.mutate()}
           >
             {upload.isPending ? (
-              <ActivityIndicator color="#0B0F14" />
+              <ActivityIndicator color={pal.onAccent} />
             ) : (
               <Text style={ready ? s.btnText : s.btnOffText}>
                 {photo ? t('uploadDoc.title', { label }) : t('uploadDoc.photoFirst')}

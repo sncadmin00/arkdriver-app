@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { countdown, zoneShort } from '@/lib/appointment';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const s = StyleSheet.create({
+const useS = makeStyles((pal) => ({
   wrap: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   pill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 6 },
   text: { fontSize: 12, fontWeight: '700' },
-  clock: { color: '#6B7280', fontSize: 11, marginLeft: 8 },
-});
+  clock: { color: pal.textMuted, fontSize: 11, marginLeft: 8 },
+}));
 
 export default function Countdown({ date, time, timezone, kind, timeType, timeEnd, showKind = true }) {
   const { t } = useTranslation();
+  const s = useS();
+  const { c: pal } = useTheme();
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -29,12 +32,12 @@ export default function Countdown({ date, time, timezone, kind, timeType, timeEn
   const inWindow = fcfs && start && start.diffMin <= 0 && c.diffMin > 0;
 
   const color = inWindow
-    ? '#10B981'
+    ? pal.success
     : c.late
-    ? '#EF4444'
+    ? pal.danger
     : c.due || c.soon
-    ? '#EAB308'
-    : '#10B981';
+    ? pal.warning
+    : pal.success;
 
   const label = inWindow
     ? t('home.apptWindow', { time: timeEnd })

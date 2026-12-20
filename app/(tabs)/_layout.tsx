@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from 'expo-router/js-tabs';
 import { HomeIcon, LoadsIcon, MapIcon, IncomeIcon, ExpensesIcon } from '@/components/TabIcons';
 import { useTranslation } from 'react-i18next';
 import supabase from '@/lib/supabase';
+import { useTheme } from '@/lib/theme';
 import HomeScreen from './home';
 import LoadsScreen from './loads';
 import MapScreen from './map';
@@ -17,6 +18,7 @@ const icon = (Cmp) => ({ color }) => <Cmp color={color} />;
 export default function TabsLayout() {
   const router = useRouter();
   const { t } = useTranslation();
+  const { c } = useTheme();
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -46,9 +48,9 @@ export default function TabsLayout() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#F59E0B',
-        tabBarInactiveTintColor: '#6B7280',
-        tabBarStyle: { backgroundColor: '#1F2937', borderTopColor: '#374151' },
+        tabBarActiveTintColor: c.accentText,
+        tabBarInactiveTintColor: c.textMuted,
+        tabBarStyle: { backgroundColor: c.bar, borderTopColor: c.border },
       }}
     >
       <Tab.Screen name="home" component={HomeScreen} options={{ title: t('tabs.home'), tabBarIcon: icon(HomeIcon) }} />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Keyboard } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -10,50 +10,52 @@ import * as Location from 'expo-location';
 import { Linking, Modal } from 'react-native';
 import { mapRoute, mapSuggest, fetchPlaces, savePlace } from '@/lib/api';
 import RouteOptions from '@/components/RouteOptions';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 12 },
-  back: { color: '#F59E0B', fontSize: 15, marginBottom: 8 },
-  title: { fontSize: 22, fontWeight: 'bold', color: '#FFFFFF', marginBottom: 12 },
-  search: { backgroundColor: '#0B0F14', borderColor: '#374151', borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: '#FFFFFF', fontSize: 16 },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingBottom: 12 },
+  back: { color: c.accentText, fontSize: 15, marginBottom: 8 },
+  title: { fontSize: 22, fontWeight: 'bold', color: c.text, marginBottom: 12 },
+  search: { backgroundColor: c.field, borderColor: c.border, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: c.text, fontSize: 16 },
   modes: { flexDirection: 'row', marginTop: 10 },
-  mode: { flex: 1, paddingVertical: 9, borderRadius: 8, alignItems: 'center', backgroundColor: '#374151', marginRight: 8 },
-  modeOn: { backgroundColor: '#F59E0B' },
-  modeText: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
-  modeOnText: { color: '#0B0F14' },
-  sheet: { backgroundColor: '#0B0F14', maxHeight: 300 },
-  row: { paddingHorizontal: 20, paddingVertical: 13, borderBottomColor: '#1F2937', borderBottomWidth: 1 },
-  rowTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '500' },
-  rowSub: { color: '#6B7280', fontSize: 12, marginTop: 3 },
-  section: { color: '#6B7280', fontSize: 11, fontWeight: '700', letterSpacing: 0.5, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6 },
-  empty: { color: '#6B7280', fontSize: 13, paddingHorizontal: 20, paddingVertical: 14 },
+  mode: { flex: 1, paddingVertical: 9, borderRadius: 8, alignItems: 'center', backgroundColor: c.border, marginRight: 8 },
+  modeOn: { backgroundColor: c.accent },
+  modeText: { color: c.textSecondary, fontSize: 13, fontWeight: '600' },
+  modeOnText: { color: c.onAccent },
+  sheet: { backgroundColor: c.bg, maxHeight: 300 },
+  row: { paddingHorizontal: 20, paddingVertical: 13, borderBottomColor: c.border, borderBottomWidth: 1 },
+  rowTitle: { color: c.text, fontSize: 15, fontWeight: '500' },
+  rowSub: { color: c.textMuted, fontSize: 12, marginTop: 3 },
+  section: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6 },
+  empty: { color: c.textMuted, fontSize: 13, paddingHorizontal: 20, paddingVertical: 14 },
   map: { flex: 1 },
-  pin: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#F59E0B', borderWidth: 2, borderColor: '#FFFFFF' },
-  footer: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingVertical: 14, borderTopColor: '#374151', borderTopWidth: 1 },
+  pin: { width: 24, height: 24, borderRadius: 12, backgroundColor: c.accent, borderWidth: 2, borderColor: '#FFFFFF' },
+  footer: { backgroundColor: c.bar, paddingHorizontal: 20, paddingVertical: 14, borderTopColor: c.border, borderTopWidth: 1 },
   fTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  fAddr: { color: '#E5E7EB', fontSize: 14, flex: 1, paddingRight: 12, lineHeight: 19 },
-  fMiles: { color: '#F59E0B', fontSize: 16, fontWeight: '700' },
-  fMeta: { color: '#6B7280', fontSize: 11, marginTop: 2, textAlign: 'right' },
-  warn: { color: '#EAB308', fontSize: 12, marginTop: 10, lineHeight: 17 },
-  warnCrit: { color: '#EF4444', fontWeight: '600' },
+  fAddr: { color: c.text, fontSize: 14, flex: 1, paddingRight: 12, lineHeight: 19 },
+  fMiles: { color: c.accentText, fontSize: 16, fontWeight: '700' },
+  fMeta: { color: c.textMuted, fontSize: 11, marginTop: 2, textAlign: 'right' },
+  warn: { color: c.warning, fontSize: 12, marginTop: 10, lineHeight: 17 },
+  warnCrit: { color: c.danger, fontWeight: '600' },
   actions: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  btn: { flex: 1, borderRadius: 8, paddingVertical: 12, alignItems: 'center', borderColor: '#F59E0B', borderWidth: 1 },
-  btnText: { color: '#F59E0B', fontWeight: '600', fontSize: 14 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0B0F14' },
-  overlay: { position: 'absolute', top: 0, left: 0, right: 0, maxHeight: 280, backgroundColor: '#0B0F14EE' },
-  overlayBusy: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0B0F1499' },
-  hint: { color: '#6B7280', fontSize: 12, paddingHorizontal: 20, paddingBottom: 10 },
-  explainer: { color: '#6B7280', fontSize: 11, lineHeight: 16, marginTop: 12 },
-  sheetWrap: { flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' },
-  sheetBox: { backgroundColor: '#1F2937', borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: 36 },
-  sheetTitle: { color: '#6B7280', fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8 },
-  sheetItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15, borderBottomColor: '#374151', borderBottomWidth: 1 },
-  sheetName: { color: '#FFFFFF', fontSize: 16, flex: 1 },
+  btn: { flex: 1, borderRadius: 8, paddingVertical: 12, alignItems: 'center', borderColor: c.accent, borderWidth: 1 },
+  btnText: { color: c.accentText, fontWeight: '600', fontSize: 14 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: c.bg },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, maxHeight: 280, backgroundColor: c.bg + 'EE' },
+  overlayBusy: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center', backgroundColor: c.bg + '99' },
+  hint: { color: c.textMuted, fontSize: 12, paddingHorizontal: 20, paddingBottom: 10 },
+  explainer: { color: c.textMuted, fontSize: 11, lineHeight: 16, marginTop: 12 },
+  sheetWrap: { flex: 1, backgroundColor: c.overlay, justifyContent: 'flex-end' },
+  sheetBox: { backgroundColor: c.card, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: 36 },
+  sheetTitle: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8 },
+  sheetItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15, borderBottomColor: c.border, borderBottomWidth: 1 },
+  sheetName: { color: c.text, fontSize: 16, flex: 1 },
   sheetTag: { color: '#10B981', fontSize: 9, fontWeight: '700', backgroundColor: '#10B98120', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   sheetTagCar: { color: '#EAB308', backgroundColor: '#EAB30820' },
   sheetCancel: { paddingVertical: 15, alignItems: 'center', marginTop: 6 },
-});
+}));
+
 
 function decode(enc) {
   try {
@@ -77,6 +79,8 @@ function fit(points) {
 }
 
 export default function TruckMap() {
+  const s = useS();
+  const { c: pal, mode: themeMode } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -199,7 +203,7 @@ export default function TruckMap() {
         <TextInput
           style={s.search}
           placeholder={t('truckmap.search')}
-          placeholderTextColor="#6B7280"
+          placeholderTextColor={pal.textMuted}
           value={q}
           onChangeText={setQ}
           returnKeyType="search"
@@ -235,6 +239,7 @@ export default function TruckMap() {
           }
           showsUserLocation
           showsMyLocationButton
+          userInterfaceStyle={themeMode === 'day' ? 'light' : 'dark'}
         >
           {line?.length ? (
             <>
@@ -248,7 +253,7 @@ export default function TruckMap() {
 
         {routing ? (
           <View style={s.overlayBusy}>
-            <ActivityIndicator color="#F59E0B" size="large" />
+            <ActivityIndicator color={pal.accent} size="large" />
           </View>
         ) : null}
 
@@ -319,10 +324,10 @@ export default function TruckMap() {
               <Text style={s.btnText}>{t('truckmap.savePlace')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[s.btn, { backgroundColor: '#F59E0B', borderColor: '#F59E0B' }]}
+              style={[s.btn, { backgroundColor: pal.accent, borderColor: pal.accent }]}
               onPress={() => setNavApps(result?.target?.apps ?? [])}
             >
-              <Text style={[s.btnText, { color: '#0B0F14', fontWeight: '700' }]}>{t('load.navigate')}</Text>
+              <Text style={[s.btnText, { color: pal.onAccent, fontWeight: '700' }]}>{t('load.navigate')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.btn} onPress={() => { setResult(null); setQ(''); }}>
               <Text style={s.btnText}>{t('truckmap.clear')}</Text>

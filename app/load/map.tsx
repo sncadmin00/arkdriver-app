@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,48 +9,50 @@ import polyline from '@mapbox/polyline';
 import { Linking, Modal, Alert } from 'react-native';
 import { fetchLoadDetail, fetchNavigation } from '@/lib/api';
 import RouteOptions from '@/components/RouteOptions';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
-  back: { color: '#F59E0B', fontSize: 15, fontWeight: '600' },
-  title: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  back: { color: c.accentText, fontSize: 15, fontWeight: '600' },
+  title: { color: c.text, fontSize: 16, fontWeight: '700' },
   toggle: { flexDirection: 'row', paddingHorizontal: 20, paddingBottom: 12 },
-  tab: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 14, marginRight: 8, backgroundColor: '#374151' },
-  tabOn: { backgroundColor: '#F59E0B' },
-  tabText: { color: '#9CA3AF', fontSize: 12, fontWeight: '600' },
-  tabOnText: { color: '#0B0F14' },
+  tab: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 14, marginRight: 8, backgroundColor: c.border },
+  tabOn: { backgroundColor: c.accent },
+  tabText: { color: c.textSecondary, fontSize: 12, fontWeight: '600' },
+  tabOnText: { color: c.onAccent },
   map: { flex: 1 },
   pin: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
   pinText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  footer: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingVertical: 14, borderTopColor: '#374151', borderTopWidth: 1 },
+  footer: { backgroundColor: c.bar, paddingHorizontal: 20, paddingVertical: 14, borderTopColor: c.border, borderTopWidth: 1 },
   footHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  footLabel: { color: '#6B7280', fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
-  footAddr: { color: '#E5E7EB', fontSize: 14, lineHeight: 20 },
-  miles: { color: '#F59E0B', fontSize: 13, fontWeight: '700' },
-  compare: { color: '#F59E0B', fontSize: 13, fontWeight: '600', paddingVertical: 8 },
-  navBtn: { backgroundColor: '#F59E0B', borderRadius: 8, paddingVertical: 13, alignItems: 'center', marginTop: 12 },
-  navBtnText: { color: '#0B0F14', fontWeight: '700', fontSize: 15 },
-  sheetWrap: { flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' },
-  sheetBox: { backgroundColor: '#1F2937', borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: 36 },
-  sheetTitle: { color: '#6B7280', fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8 },
-  sheetItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15, borderBottomColor: '#374151', borderBottomWidth: 1 },
-  sheetName: { color: '#FFFFFF', fontSize: 16, flex: 1 },
+  footLabel: { color: c.textMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
+  footAddr: { color: c.text, fontSize: 14, lineHeight: 20 },
+  miles: { color: c.accentText, fontSize: 13, fontWeight: '700' },
+  compare: { color: c.accentText, fontSize: 13, fontWeight: '600', paddingVertical: 8 },
+  navBtn: { backgroundColor: c.accent, borderRadius: 8, paddingVertical: 13, alignItems: 'center', marginTop: 12 },
+  navBtnText: { color: c.onAccent, fontWeight: '700', fontSize: 15 },
+  sheetWrap: { flex: 1, backgroundColor: c.overlay, justifyContent: 'flex-end' },
+  sheetBox: { backgroundColor: c.card, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: 36 },
+  sheetTitle: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8 },
+  sheetItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15, borderBottomColor: c.border, borderBottomWidth: 1 },
+  sheetName: { color: c.text, fontSize: 16, flex: 1 },
   sheetTag: { color: '#10B981', fontSize: 9, fontWeight: '700', backgroundColor: '#10B98120', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   sheetTagCar: { color: '#EAB308', backgroundColor: '#EAB30820' },
   sheetCancel: { paddingVertical: 15, alignItems: 'center', marginTop: 6 },
-  info: { color: '#6B7280', fontSize: 11, lineHeight: 16, marginTop: 8 },
-  provider: { color: '#6B7280', fontSize: 10, marginTop: 2 },
-  warnBar: { backgroundColor: '#EF444418', borderTopColor: '#EF4444', borderBottomColor: '#EF4444', borderTopWidth: 1, borderBottomWidth: 1, paddingHorizontal: 20, paddingVertical: 10 },
-  warnTitle: { color: '#EF4444', fontSize: 13, fontWeight: '700' },
-  stopRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 9, borderBottomColor: '#374151', borderBottomWidth: 1 },
+  info: { color: c.textMuted, fontSize: 11, lineHeight: 16, marginTop: 8 },
+  provider: { color: c.textMuted, fontSize: 10, marginTop: 2 },
+  warnBar: { backgroundColor: '#EF444418', borderTopColor: c.danger, borderBottomColor: c.danger, borderTopWidth: 1, borderBottomWidth: 1, paddingHorizontal: 20, paddingVertical: 10 },
+  warnTitle: { color: c.danger, fontSize: 13, fontWeight: '700' },
+  stopRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 9, borderBottomColor: c.border, borderBottomWidth: 1 },
   dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginRight: 12, marginTop: 2 },
   dotText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
-  stopKind: { color: '#6B7280', fontSize: 10, fontWeight: '700', marginBottom: 2 },
-  stopAddr: { color: '#E5E7EB', fontSize: 13, lineHeight: 18 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0B0F14' },
-  err: { color: '#EF4444', fontSize: 13, textAlign: 'center', paddingHorizontal: 30 },
-});
+  stopKind: { color: c.textMuted, fontSize: 10, fontWeight: '700', marginBottom: 2 },
+  stopAddr: { color: c.text, fontSize: 13, lineHeight: 18 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: c.bg },
+  err: { color: c.danger, fontSize: 13, textAlign: 'center', paddingHorizontal: 30 },
+}));
+
 
 const COLOR = { done: '#10B981', current: '#F59E0B', future: '#6B7280' };
 
@@ -78,6 +80,8 @@ function clean(a) {
 }
 
 export default function TripMap() {
+  const s = useS();
+  const { c: pal, mode: themeMode } = useTheme();
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const { t } = useTranslation();
@@ -189,7 +193,7 @@ export default function TripMap() {
   if (isLoading) {
     return (
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-        <View style={s.center}><ActivityIndicator color="#F59E0B" size="large" /></View>
+        <View style={s.center}><ActivityIndicator color={pal.accent} size="large" /></View>
         <Modal visible={!!navApps} transparent animationType="fade" onRequestClose={() => setNavApps(null)}>
         <View style={s.sheetWrap}>
           <View style={s.sheetBox}>
@@ -278,6 +282,7 @@ export default function TripMap() {
         initialRegion={fitRegion(located.map((x) => ({ lat: x.lat, lng: x.lng })))}
         showsUserLocation
         showsMyLocationButton
+        userInterfaceStyle={themeMode === 'day' ? 'light' : 'dark'}
       >
         <Polyline
           coordinates={routed ?? located.map((x) => ({ latitude: x.lat, longitude: x.lng }))}
@@ -359,7 +364,7 @@ export default function TripMap() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.stopKind}>{String(stop.kind ?? '').toUpperCase()}</Text>
-                    <Text style={[s.stopAddr, !has && { color: '#4B5563' }]} numberOfLines={2}>
+                    <Text style={[s.stopAddr, !has && { color: pal.textFaint }]} numberOfLines={2}>
                       {clean(stop.address)}
                     </Text>
                   </View>

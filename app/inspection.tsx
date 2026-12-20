@@ -1,63 +1,67 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, Image, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import { fetchInspectionTemplate, submitInspection, fetchInspections } from '@/lib/api';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 12 },
-  back: { color: '#F59E0B', fontSize: 15, marginBottom: 8 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#FFFFFF' },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingBottom: 12 },
+  back: { color: c.accentText, fontSize: 15, marginBottom: 8 },
+  title: { fontSize: 24, fontWeight: 'bold', color: c.text },
   tabs: { flexDirection: 'row', marginTop: 12 },
-  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 14, marginRight: 8, backgroundColor: '#374151' },
-  tabOn: { backgroundColor: '#F59E0B' },
-  tabText: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
-  tabOnText: { color: '#0B0F14' },
+  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 14, marginRight: 8, backgroundColor: c.cardHi },
+  tabOn: { backgroundColor: c.accent },
+  tabText: { color: c.textSecondary, fontSize: 13, fontWeight: '600' },
+  tabOnText: { color: c.onAccent },
   body: { padding: 20, paddingBottom: 50 },
-  why: { color: '#6B7280', fontSize: 12, lineHeight: 18, marginBottom: 18 },
-  label: { color: '#6B7280', fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginBottom: 8, marginTop: 16 },
-  input: { backgroundColor: '#1F2937', borderColor: '#374151', borderWidth: 1, borderRadius: 8, padding: 13, color: '#FFFFFF', fontSize: 16 },
+  why: { color: c.textMuted, fontSize: 12, lineHeight: 18, marginBottom: 18 },
+  label: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginBottom: 8, marginTop: 16 },
+  input: { backgroundColor: c.card, borderColor: c.border, borderWidth: 1, borderRadius: 8, padding: 13, color: c.text, fontSize: 16 },
   fieldRow: { flexDirection: 'row', gap: 10 },
-  item: { backgroundColor: '#1F2937', borderRadius: 10, padding: 14, marginBottom: 10, borderColor: '#374151', borderWidth: 1 },
-  itemBad: { borderColor: '#EF4444' },
+  item: { backgroundColor: c.card, borderRadius: 10, padding: 14, marginBottom: 10, borderColor: c.border, borderWidth: 1 },
+  itemBad: { borderColor: c.danger },
   itemTop: { flexDirection: 'row', alignItems: 'center' },
-  itemLabel: { color: '#E5E7EB', fontSize: 14, flex: 1, paddingRight: 10, lineHeight: 19 },
-  rule: { color: '#4B5563', fontSize: 10, marginTop: 3 },
-  toggle: { flexDirection: 'row', backgroundColor: '#0B0F14', borderRadius: 8, padding: 3 },
+  itemLabel: { color: c.text, fontSize: 14, flex: 1, paddingRight: 10, lineHeight: 19 },
+  rule: { color: c.textFaint, fontSize: 10, marginTop: 3 },
+  toggle: { flexDirection: 'row', backgroundColor: c.bg, borderRadius: 8, padding: 3 },
   tg: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 6 },
-  tgOk: { backgroundColor: '#10B981' },
-  tgBad: { backgroundColor: '#EF4444' },
-  tgText: { color: '#6B7280', fontSize: 12, fontWeight: '700' },
+  tgOk: { backgroundColor: c.success },
+  tgBad: { backgroundColor: c.danger },
+  tgText: { color: c.textMuted, fontSize: 12, fontWeight: '700' },
   tgTextOn: { color: '#FFFFFF' },
-  noteInput: { backgroundColor: '#0B0F14', borderColor: '#374151', borderWidth: 1, borderRadius: 8, padding: 11, color: '#FFFFFF', fontSize: 14, marginTop: 12, minHeight: 60, textAlignVertical: 'top' },
+  noteInput: { backgroundColor: c.field, borderColor: c.border, borderWidth: 1, borderRadius: 8, padding: 11, color: c.text, fontSize: 14, marginTop: 12, minHeight: 60, textAlignVertical: 'top' },
   photoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   thumb: { width: 60, height: 60, borderRadius: 6 },
-  addPhoto: { width: 60, height: 60, borderRadius: 6, borderColor: '#F59E0B', borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
-  addPhotoText: { color: '#F59E0B', fontSize: 22 },
-  submit: { backgroundColor: '#F59E0B', borderRadius: 8, paddingVertical: 15, alignItems: 'center', marginTop: 24 },
-  submitText: { color: '#0B0F14', fontWeight: '700', fontSize: 15 },
-  card: { backgroundColor: '#1F2937', borderRadius: 12, padding: 16, marginBottom: 12, borderColor: '#374151', borderWidth: 1 },
+  addPhoto: { width: 60, height: 60, borderRadius: 6, borderColor: c.accent, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  addPhotoText: { color: c.accentText, fontSize: 22 },
+  submit: { backgroundColor: c.accent, borderRadius: 8, paddingVertical: 15, alignItems: 'center', marginTop: 24 },
+  submitText: { color: c.onAccent, fontWeight: '700', fontSize: 15 },
+  card: { backgroundColor: c.card, borderRadius: 12, padding: 16, marginBottom: 12, borderColor: c.border, borderWidth: 1 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  cardDate: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
-  cardMeta: { color: '#6B7280', fontSize: 12, marginTop: 3 },
+  cardDate: { color: c.text, fontSize: 15, fontWeight: '600' },
+  cardMeta: { color: c.textMuted, fontSize: 12, marginTop: 3 },
   pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   pillText: { fontSize: 10, fontWeight: '700' },
-  defect: { backgroundColor: '#0B0F14', borderRadius: 8, padding: 11, marginTop: 10 },
-  defectLabel: { color: '#EF4444', fontSize: 13, fontWeight: '600' },
-  defectNote: { color: '#9CA3AF', fontSize: 12, marginTop: 4, lineHeight: 17 },
-  seal: { color: '#4B5563', fontSize: 10, marginTop: 10, fontFamily: 'Courier' },
-  review: { color: '#10B981', fontSize: 11, marginTop: 6 },
-  empty: { color: '#6B7280', textAlign: 'center', marginTop: 40 },
-});
+  defect: { backgroundColor: c.bg, borderRadius: 8, padding: 11, marginTop: 10 },
+  defectLabel: { color: c.danger, fontSize: 13, fontWeight: '600' },
+  defectNote: { color: c.textSecondary, fontSize: 12, marginTop: 4, lineHeight: 17 },
+  seal: { color: c.textFaint, fontSize: 10, marginTop: 10, fontFamily: 'Courier' },
+  review: { color: c.success, fontSize: 11, marginTop: 6 },
+  empty: { color: c.textMuted, textAlign: 'center', marginTop: 40 },
+}));
+
 
 const CAT_KEY = { vehicle: 'catVehicle', trailer: 'catTrailer', emergency: 'catEmergency' };
 
 function NewInspection({ onDone }) {
+  const s = useS();
+  const { c: pal } = useTheme();
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data: tpl, isLoading } = useQuery({ queryKey: ['inspection-template'], queryFn: fetchInspectionTemplate });
@@ -130,7 +134,7 @@ function NewInspection({ onDone }) {
     submit.mutate();
   }
 
-  if (isLoading) return <ActivityIndicator color="#F59E0B" style={{ marginTop: 40 }} />;
+  if (isLoading) return <ActivityIndicator color={pal.accent} style={{ marginTop: 40 }} />;
 
   let lastCat = null;
 
@@ -157,11 +161,11 @@ function NewInspection({ onDone }) {
               value={odoValue}
               onChangeText={setOdometer}
               placeholder="0"
-              placeholderTextColor="#6B7280"
+              placeholderTextColor={pal.textMuted}
             />
           ) : (
             <View style={[s.input, { justifyContent: 'center' }]}>
-              <Text style={{ color: '#9CA3AF', fontSize: 16 }}>
+              <Text style={{ color: pal.textSecondary, fontSize: 16 }}>
                 {odo.value?.toLocaleString() ?? '—'}
               </Text>
             </View>
@@ -171,7 +175,7 @@ function NewInspection({ onDone }) {
         <View style={{ flex: 1 }}>
           <Text style={s.label}>{t('inspection.trailer').toUpperCase()}</Text>
           <View style={[s.input, { justifyContent: 'center' }]}>
-            <Text style={{ color: '#9CA3AF', fontSize: 16 }}>{ctx.trailerUnit ?? '—'}</Text>
+            <Text style={{ color: pal.textSecondary, fontSize: 16 }}>{ctx.trailerUnit ?? '—'}</Text>
           </View>
         </View>
       </View>
@@ -209,7 +213,7 @@ function NewInspection({ onDone }) {
                     style={s.noteInput}
                     multiline
                     placeholder={t('inspection.noteHint')}
-                    placeholderTextColor="#6B7280"
+                    placeholderTextColor={pal.textMuted}
                     value={st.note}
                     onChangeText={(v) => setItem(it.key, { note: v })}
                   />
@@ -231,18 +235,20 @@ function NewInspection({ onDone }) {
       })}
 
       <TouchableOpacity style={s.submit} onPress={validate} disabled={submit.isPending}>
-        {submit.isPending ? <ActivityIndicator color="#0B0F14" /> : <Text style={s.submitText}>{t('inspection.submit')}</Text>}
+        {submit.isPending ? <ActivityIndicator color={pal.onAccent} /> : <Text style={s.submitText}>{t('inspection.submit')}</Text>}
       </TouchableOpacity>
     </View>
   );
 }
 
 function History() {
+  const s = useS();
+  const { c: pal } = useTheme();
   const { t } = useTranslation();
   const { data, isLoading } = useQuery({ queryKey: ['inspections'], queryFn: () => fetchInspections(20) });
   const rows = data?.inspections ?? [];
 
-  if (isLoading) return <ActivityIndicator color="#F59E0B" style={{ marginTop: 40 }} />;
+  if (isLoading) return <ActivityIndicator color={pal.accent} style={{ marginTop: 40 }} />;
   if (!rows.length) return <Text style={s.empty}>{t('inspection.noHistory')}</Text>;
 
   return (
@@ -258,8 +264,8 @@ function History() {
                 {r.odometer ? ` · ${r.odometer.toLocaleString()}` : ''}
               </Text>
             </View>
-            <View style={[s.pill, { backgroundColor: r.hasDefects ? '#EF444420' : '#10B98120' }]}>
-              <Text style={[s.pillText, { color: r.hasDefects ? '#EF4444' : '#10B981' }]}>
+            <View style={[s.pill, { backgroundColor: (r.hasDefects ? pal.danger : pal.success) + '20' }]}>
+              <Text style={[s.pillText, { color: r.hasDefects ? pal.danger : pal.success }]}>
                 {r.hasDefects ? t('inspection.defectCount', { count: r.defectCount }) : t('inspection.clean')}
               </Text>
             </View>
@@ -299,6 +305,8 @@ function History() {
 }
 
 export default function InspectionScreen() {
+  const s = useS();
+  const { c: pal } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const [tab, setTab] = useState('new');

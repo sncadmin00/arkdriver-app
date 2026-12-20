@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image, Modal } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, Image, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -9,58 +9,62 @@ import { CATEGORIES, addExpense, listExpenses, deleteExpense, totals, years, sav
 import { useQuery } from '@tanstack/react-query';
 import { fetchInspectionTemplate } from '@/lib/api';
 import { syncRepairs } from '@/lib/repairSync';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 14 },
-  back: { color: '#F59E0B', fontSize: 15, marginBottom: 8 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#FFFFFF' },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingBottom: 14 },
+  back: { color: c.accentText, fontSize: 15, marginBottom: 8 },
+  title: { fontSize: 24, fontWeight: 'bold', color: c.text },
   chips: { flexDirection: 'row', marginTop: 12 },
-  chip: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 14, marginRight: 8, backgroundColor: '#374151' },
-  chipOn: { backgroundColor: '#F59E0B' },
-  chipText: { color: '#9CA3AF', fontSize: 12, fontWeight: '600' },
-  chipOnText: { color: '#0B0F14' },
+  chip: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 14, marginRight: 8, backgroundColor: c.border },
+  chipOn: { backgroundColor: c.accent },
+  chipText: { color: c.textSecondary, fontSize: 12, fontWeight: '600' },
+  chipOnText: { color: c.onAccent },
   body: { padding: 20, paddingBottom: 40 },
-  hero: { backgroundColor: '#1F2937', borderRadius: 14, padding: 20, marginBottom: 16, borderColor: '#374151', borderWidth: 1 },
-  heroLabel: { color: '#9CA3AF', fontSize: 12, fontWeight: '600' },
-  heroAmount: { color: '#F59E0B', fontSize: 34, fontWeight: '800', marginTop: 6 },
+  hero: { backgroundColor: c.card, borderRadius: 14, padding: 20, marginBottom: 16, borderColor: c.border, borderWidth: 1 },
+  heroLabel: { color: c.textSecondary, fontSize: 12, fontWeight: '600' },
+  heroAmount: { color: c.accentText, fontSize: 34, fontWeight: '800', marginTop: 6 },
   catRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 },
-  catLabel: { color: '#9CA3AF', fontSize: 13 },
-  catValue: { color: '#E5E7EB', fontSize: 13, fontWeight: '600' },
-  divider: { height: 1, backgroundColor: '#374151', marginVertical: 10 },
+  catLabel: { color: c.textSecondary, fontSize: 13 },
+  catValue: { color: c.text, fontSize: 13, fontWeight: '600' },
+  divider: { height: 1, backgroundColor: c.border, marginVertical: 10 },
   actions: { flexDirection: 'row', gap: 10, marginBottom: 20 },
-  btn: { flex: 1, borderRadius: 8, paddingVertical: 13, alignItems: 'center', backgroundColor: '#F59E0B' },
-  btnText: { color: '#0B0F14', fontWeight: '700', fontSize: 14 },
-  btnGhost: { backgroundColor: 'transparent', borderColor: '#F59E0B', borderWidth: 1 },
-  btnGhostText: { color: '#F59E0B', fontWeight: '600', fontSize: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1F2937', borderRadius: 10, padding: 14, marginBottom: 10, borderColor: '#374151', borderWidth: 1 },
-  thumb: { width: 40, height: 40, borderRadius: 6, marginRight: 12, backgroundColor: '#374151' },
-  rowCat: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
-  rowMeta: { color: '#6B7280', fontSize: 12, marginTop: 3 },
-  rowAmount: { color: '#F59E0B', fontSize: 15, fontWeight: '700' },
-  empty: { color: '#6B7280', textAlign: 'center', marginTop: 40 },
-  note: { color: '#6B7280', fontSize: 11, lineHeight: 17, marginTop: 16, textAlign: 'center' },
-  modal: { flex: 1, backgroundColor: '#0B0F14' },
-  mBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#1F2937', paddingTop: 56, paddingBottom: 14, paddingHorizontal: 20 },
-  mTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
-  mAction: { color: '#F59E0B', fontSize: 16, fontWeight: '600' },
-  label: { color: '#6B7280', fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginBottom: 8, marginTop: 18 },
-  input: { backgroundColor: '#1F2937', borderColor: '#374151', borderWidth: 1, borderRadius: 8, padding: 13, color: '#FFFFFF', fontSize: 16 },
+  btn: { flex: 1, borderRadius: 8, paddingVertical: 13, alignItems: 'center', backgroundColor: c.accent },
+  btnText: { color: c.onAccent, fontWeight: '700', fontSize: 14 },
+  btnGhost: { backgroundColor: 'transparent', borderColor: c.accent, borderWidth: 1 },
+  btnGhostText: { color: c.accentText, fontWeight: '600', fontSize: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 10, padding: 14, marginBottom: 10, borderColor: c.border, borderWidth: 1 },
+  thumb: { width: 40, height: 40, borderRadius: 6, marginRight: 12, backgroundColor: c.border },
+  rowCat: { color: c.text, fontSize: 15, fontWeight: '600' },
+  rowMeta: { color: c.textMuted, fontSize: 12, marginTop: 3 },
+  rowAmount: { color: c.accentText, fontSize: 15, fontWeight: '700' },
+  empty: { color: c.textMuted, textAlign: 'center', marginTop: 40 },
+  note: { color: c.textMuted, fontSize: 11, lineHeight: 17, marginTop: 16, textAlign: 'center' },
+  modal: { flex: 1, backgroundColor: c.bg },
+  mBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: c.bar, paddingTop: 56, paddingBottom: 14, paddingHorizontal: 20 },
+  mTitle: { color: c.text, fontSize: 17, fontWeight: '700' },
+  mAction: { color: c.accentText, fontSize: 16, fontWeight: '600' },
+  label: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginBottom: 8, marginTop: 18 },
+  input: { backgroundColor: c.card, borderColor: c.border, borderWidth: 1, borderRadius: 8, padding: 13, color: c.text, fontSize: 16 },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  catChip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 8, backgroundColor: '#1F2937', borderColor: '#374151', borderWidth: 1 },
-  catChipOn: { backgroundColor: '#F59E0B', borderColor: '#F59E0B' },
-  catChipText: { color: '#9CA3AF', fontSize: 13 },
-  catChipOnText: { color: '#0B0F14', fontWeight: '700' },
-  pick: { borderColor: '#374151', borderWidth: 1, borderStyle: 'dashed', borderRadius: 10, paddingVertical: 26, alignItems: 'center' },
-  pickText: { color: '#F59E0B', fontWeight: '600' },
-  preview: { width: '100%', height: 200, borderRadius: 10, backgroundColor: '#1F2937' },
-});
+  catChip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 8, backgroundColor: c.card, borderColor: c.border, borderWidth: 1 },
+  catChipOn: { backgroundColor: c.accent, borderColor: c.accent },
+  catChipText: { color: c.textSecondary, fontSize: 13 },
+  catChipOnText: { color: c.onAccent, fontWeight: '700' },
+  pick: { borderColor: c.textFaint, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 10, paddingVertical: 26, alignItems: 'center' },
+  pickText: { color: c.accentText, fontWeight: '600' },
+  preview: { width: '100%', height: 200, borderRadius: 10, backgroundColor: c.card },
+}));
+
 
 const money = (n) => `$${Number(n ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function ExpensesScreen() {
+  const s = useS();
+  const { c: pal } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const [year, setYear] = useState(String(new Date().getFullYear()));
@@ -240,7 +244,7 @@ export default function ExpensesScreen() {
                 remove(id);
               }}
             >
-              <Text style={[s.mAction, { color: '#EF4444' }]}>{t('expenses.delete')}</Text>
+              <Text style={[s.mAction, { color: pal.danger }]}>{t('expenses.delete')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -318,7 +322,7 @@ export default function ExpensesScreen() {
             <TextInput
               style={s.input}
               placeholder="0.00"
-              placeholderTextColor="#6B7280"
+              placeholderTextColor={pal.textMuted}
               keyboardType="decimal-pad"
               value={form?.amount}
               onChangeText={(v) => setForm((f) => ({ ...f, amount: v }))}
@@ -330,7 +334,7 @@ export default function ExpensesScreen() {
                 <TextInput
                   style={s.input}
                   placeholder="0"
-                  placeholderTextColor="#6B7280"
+                  placeholderTextColor={pal.textMuted}
                   keyboardType="number-pad"
                   value={form?.odometer}
                   onChangeText={(v) => setForm((f) => ({ ...f, odometer: v }))}
@@ -344,7 +348,7 @@ export default function ExpensesScreen() {
                 <TextInput
                   style={s.input}
                   placeholder="0"
-                  placeholderTextColor="#6B7280"
+                  placeholderTextColor={pal.textMuted}
                   keyboardType="decimal-pad"
                   value={form?.gallons}
                   onChangeText={(v) => setForm((f) => ({ ...f, gallons: v }))}
@@ -356,7 +360,7 @@ export default function ExpensesScreen() {
             <TextInput
               style={s.input}
               placeholder="YYYY-MM-DD"
-              placeholderTextColor="#6B7280"
+              placeholderTextColor={pal.textMuted}
               value={form?.date}
               onChangeText={(v) => setForm((f) => ({ ...f, date: v }))}
             />
@@ -364,7 +368,7 @@ export default function ExpensesScreen() {
             <Text style={s.label}>{t('expenses.note').toUpperCase()}</Text>
             <TextInput
               style={s.input}
-              placeholderTextColor="#6B7280"
+              placeholderTextColor={pal.textMuted}
               value={form?.note}
               onChangeText={(v) => setForm((f) => ({ ...f, note: v }))}
             />

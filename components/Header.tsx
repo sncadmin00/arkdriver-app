@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { readMap, unreadCount } from '@/lib/announcements';
 import { useCallback } from 'react';
@@ -7,20 +7,21 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { fetchProfile, fetchLoads, fetchLoadDetail, fetchAnnouncements } from '@/lib/api';
 import Logo from './Logo';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const s = StyleSheet.create({
-  bar: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+const useS = makeStyles((c) => ({
+  bar: { backgroundColor: c.bar, borderBottomColor: c.border, borderBottomWidth: 1, paddingHorizontal: 20, paddingBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   left: { paddingRight: 12 },
   middle: { flex: 1, alignItems: 'center' },
-  clock: { color: '#E5E7EB', fontSize: 13, fontWeight: '600' },
-  date: { color: '#6B7280', fontSize: 11, marginTop: 2 },
+  clock: { color: c.text, fontSize: 13, fontWeight: '600' },
+  date: { color: c.textMuted, fontSize: 11, marginTop: 2 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   bell: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   bellText: { fontSize: 20 },
-  dot: { position: 'absolute', top: 4, right: 4, width: 9, height: 9, borderRadius: 5, backgroundColor: '#EF4444', borderWidth: 1.5, borderColor: '#1F2937' },
-  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#374151', alignItems: 'center', justifyContent: 'center', borderColor: '#F59E0B', borderWidth: 1 },
-  initials: { color: '#F59E0B', fontSize: 15, fontWeight: '700' },
-});
+  dot: { position: 'absolute', top: 4, right: 4, width: 9, height: 9, borderRadius: 5, backgroundColor: c.danger, borderWidth: 1.5, borderColor: c.bar },
+  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.border, alignItems: 'center', justifyContent: 'center', borderColor: c.accent, borderWidth: 1 },
+  initials: { color: c.accentText, fontSize: 15, fontWeight: '700' },
+}));
 
 function initials(name) {
   if (!name) return '·';
@@ -28,6 +29,8 @@ function initials(name) {
 }
 
 export default function Header() {
+  const s = useS();
+  const { c } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const [now, setNow] = useState(new Date());
@@ -109,7 +112,7 @@ export default function Header() {
       <View style={s.middle}>
         {appt ? (
           <>
-            <Text style={[s.clock, appt.late && { color: '#EF4444' }]} numberOfLines={1}>
+            <Text style={[s.clock, appt.late && { color: c.danger }]} numberOfLines={1}>
               {appt.kind} {appt.text}
             </Text>
             <Text style={s.date}>{appt.clock}</Text>

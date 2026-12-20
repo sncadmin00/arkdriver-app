@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -7,38 +7,40 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchLoads } from '@/lib/api';
 import { rangeFor, statsInRange, breakdown, weekStart, addDays, isoDay } from '@/lib/driverStats';
 import type { Preset, Totals } from '@/lib/driverStats';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 12 },
-  back: { color: '#F59E0B', fontSize: 15, marginBottom: 8 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#FFFFFF' },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingBottom: 12 },
+  back: { color: c.accentText, fontSize: 15, marginBottom: 8 },
+  title: { fontSize: 24, fontWeight: 'bold', color: c.text },
   chips: { paddingVertical: 12, paddingHorizontal: 20 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, marginRight: 8, backgroundColor: '#374151' },
-  chipOn: { backgroundColor: '#F59E0B' },
-  chipText: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
-  chipOnText: { color: '#0B0F14' },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, marginRight: 8, backgroundColor: c.cardHi },
+  chipOn: { backgroundColor: c.accent },
+  chipText: { color: c.textSecondary, fontSize: 13, fontWeight: '600' },
+  chipOnText: { color: c.onAccent },
   body: { paddingHorizontal: 20, paddingBottom: 40 },
-  section: { color: '#6B7280', fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 10, marginTop: 8 },
-  card: { backgroundColor: '#1F2937', borderRadius: 12, borderColor: '#374151', borderWidth: 1, padding: 16, marginBottom: 16 },
-  range: { color: '#9CA3AF', fontSize: 13, marginBottom: 6 },
+  section: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 10, marginTop: 8 },
+  card: { backgroundColor: c.card, borderRadius: 12, borderColor: c.border, borderWidth: 1, padding: 16, marginBottom: 16 },
+  range: { color: c.textSecondary, fontSize: 13, marginBottom: 6 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
-  label: { color: '#9CA3AF', fontSize: 14 },
-  value: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  label: { color: c.textSecondary, fontSize: 14 },
+  value: { color: c.text, fontSize: 18, fontWeight: '700' },
   step: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 },
-  stepBtn: { color: '#F59E0B', fontSize: 28, fontWeight: '700', paddingHorizontal: 14 },
-  stepVal: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
+  stepBtn: { color: c.accentText, fontSize: 28, fontWeight: '700', paddingHorizontal: 14 },
+  stepVal: { color: c.text, fontSize: 15, fontWeight: '600' },
   toggle: { flexDirection: 'row', marginBottom: 10 },
-  tab: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14, marginRight: 8, backgroundColor: '#374151' },
-  line: { paddingVertical: 12, borderBottomColor: '#374151', borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center' },
+  tab: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14, marginRight: 8, backgroundColor: c.border },
+  line: { paddingVertical: 12, borderBottomColor: c.border, borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center' },
   lineLast: { borderBottomWidth: 0 },
-  lineTitle: { color: '#E5E7EB', fontSize: 14, fontWeight: '600' },
-  lineSub: { color: '#9CA3AF', fontSize: 12, marginTop: 2 },
-  linePay: { color: '#10B981', fontSize: 15, fontWeight: '700' },
-  empty: { color: '#6B7280', textAlign: 'center', marginTop: 30, fontSize: 14 },
-  note: { color: '#6B7280', fontSize: 12, lineHeight: 17, marginTop: 6 },
-});
+  lineTitle: { color: c.text, fontSize: 14, fontWeight: '600' },
+  lineSub: { color: c.textSecondary, fontSize: 12, marginTop: 2 },
+  linePay: { color: c.success, fontSize: 15, fontWeight: '700' },
+  empty: { color: c.textMuted, textAlign: 'center', marginTop: 30, fontSize: 14 },
+  note: { color: c.textMuted, fontSize: 12, lineHeight: 17, marginTop: 6 },
+}));
+
 
 const PRESETS: Preset[] = ['thisWeek', 'lastWeek', 'thisMonth', 'lastMonth', 'ytd', 'custom'];
 
@@ -61,6 +63,8 @@ function month(key: string) {
 }
 
 function WeekStepper({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const s = useS();
+  const { c: pal } = useTheme();
   return (
     <View>
       <Text style={s.range}>{label}</Text>
@@ -78,6 +82,8 @@ function WeekStepper({ label, value, onChange }: { label: string; value: string;
 }
 
 function Line({ title, st, last }: { title: string; st: Totals; last: boolean }) {
+  const s = useS();
+  const { c: pal } = useTheme();
   const { t } = useTranslation();
   return (
     <View style={[s.line, last && s.lineLast]}>
@@ -93,6 +99,8 @@ function Line({ title, st, last }: { title: string; st: Totals; last: boolean })
 }
 
 export default function Stats() {
+  const s = useS();
+  const { c: pal } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const q = useQuery({ queryKey: ['loads', 'history'], queryFn: () => fetchLoads('history') });
@@ -118,7 +126,7 @@ export default function Stats() {
         <Text style={s.title}>{t('stats.title')}</Text>
       </View>
 
-      <View style={{ backgroundColor: '#0B0F14' }}>
+      <View style={{ backgroundColor: pal.bg }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
           {PRESETS.map((p) => (
             <TouchableOpacity key={p} style={[s.chip, preset === p && s.chipOn]} onPress={() => setPreset(p)}>
@@ -131,7 +139,7 @@ export default function Stats() {
       <ScrollView
         style={s.container}
         contentContainerStyle={s.body}
-        refreshControl={<RefreshControl refreshing={q.isFetching} tintColor="#F59E0B" onRefresh={() => q.refetch()} />}
+        refreshControl={<RefreshControl refreshing={q.isFetching} tintColor={pal.accent} onRefresh={() => q.refetch()} />}
       >
         {preset === 'custom' ? (
           <View style={s.card}>
@@ -155,7 +163,7 @@ export default function Stats() {
           {tot.pay !== null ? (
             <View style={s.row}>
               <Text style={s.label}>{t('stats.pay')}</Text>
-              <Text style={[s.value, { color: '#10B981' }]}>{money(tot.pay)}</Text>
+              <Text style={[s.value, { color: pal.success }]}>{money(tot.pay)}</Text>
             </View>
           ) : null}
         </View>

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Linking, Alert, Modal } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, Linking, Alert, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Header from '@/components/Header';
+import { makeStyles, useTheme } from '@/lib/theme';
+import { chipFor } from '@/lib/statusChips';
 import Countdown from '@/components/Countdown';
 import InspectionIcon from '@/components/InspectionIcon';
 import TruckFolderIcon from '@/components/TruckFolderIcon';
@@ -14,71 +16,68 @@ import {
   fetchServices, fetchAnnouncements, fetchInspections, mondayOf,
 } from '@/lib/api';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
   body: { padding: 20, paddingBottom: 40 },
-  section: { color: '#6B7280', fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 10, marginTop: 20 },
-  card: { backgroundColor: '#1F2937', borderRadius: 14, padding: 18, borderColor: '#374151', borderWidth: 1 },
-  cardActive: { borderColor: '#F59E0B' },
+  section: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 10, marginTop: 20 },
+  card: { backgroundColor: c.card, borderRadius: 14, padding: 18, borderColor: c.border, borderWidth: 1, ...c.cardFx },
+  cardActive: { borderColor: c.accent, borderWidth: 1.5 },
   loadTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  loadId: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  loadId: { color: c.text, fontSize: 18, fontWeight: '700' },
   badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 6 },
   badgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
-  kind: { color: '#6B7280', fontSize: 10, fontWeight: '700', letterSpacing: 0.4 },
-  addr: { color: '#FFFFFF', fontSize: 15, lineHeight: 21, marginTop: 5 },
-  lane: { color: '#FFFFFF', fontSize: 16, fontWeight: '600', lineHeight: 23 },
-  arrow: { color: '#F59E0B', fontWeight: '700' },
-  when: { color: '#9CA3AF', fontSize: 12, marginTop: 6 },
-  arrived: { color: '#10B981', fontSize: 11, marginTop: 4 },
+  kind: { color: c.textMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.4 },
+  addr: { color: c.text, fontSize: 15, lineHeight: 21, marginTop: 5 },
+  lane: { color: c.text, fontSize: 16, fontWeight: '600', lineHeight: 23 },
+  arrow: { color: c.accentText, fontWeight: '700' },
+  when: { color: c.textSecondary, fontSize: 12, marginTop: 6 },
+  arrived: { color: c.success, fontSize: 11, marginTop: 4 },
   btnRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
-  btn: { flex: 1, borderRadius: 8, paddingVertical: 12, alignItems: 'center', backgroundColor: '#F59E0B' },
-  btnText: { color: '#0B0F14', fontWeight: '700', fontSize: 14 },
-  btnGhost: { backgroundColor: 'transparent', borderColor: '#F59E0B', borderWidth: 1 },
-  btnGhostText: { color: '#F59E0B', fontWeight: '600', fontSize: 14 },
-  empty: { color: '#9CA3AF', fontSize: 14 },
-  emptySub: { color: '#6B7280', fontSize: 12, marginTop: 4 },
-  divider: { height: 1, backgroundColor: '#374151' },
-  carrierName: { color: '#9CA3AF', fontSize: 12, fontWeight: '600', marginBottom: 3 },
-  carrier: { color: '#6B7280', fontSize: 11, lineHeight: 16 },
-  sheetWrap: { flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' },
-  sheetBox: { backgroundColor: '#1F2937', borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: 36 },
-  sheetTitle: { color: '#6B7280', fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8 },
-  sheetItem: { paddingVertical: 15, borderBottomColor: '#374151', borderBottomWidth: 1 },
-  sheetName: { color: '#FFFFFF', fontSize: 16 },
+  btn: { flex: 1, borderRadius: 8, paddingVertical: 12, alignItems: 'center', backgroundColor: c.accent },
+  btnText: { color: c.onAccent, fontWeight: '700', fontSize: 14 },
+  btnGhost: { backgroundColor: 'transparent', borderColor: c.accent, borderWidth: 1.5 },
+  btnGhostText: { color: c.accentText, fontWeight: '600', fontSize: 14 },
+  empty: { color: c.textSecondary, fontSize: 14 },
+  emptySub: { color: c.textMuted, fontSize: 12, marginTop: 4 },
+  divider: { height: 1, backgroundColor: c.border },
+  carrierBox: { backgroundColor: c.card, borderRadius: 12, borderColor: c.border, borderWidth: 1, borderLeftColor: c.accent, borderLeftWidth: 4, paddingVertical: 12, paddingHorizontal: 14, marginTop: 16, marginBottom: 2, ...c.cardFx },
+  carrierName: { color: c.text, fontSize: 15, fontWeight: '700', marginBottom: 4 },
+  carrier: { color: c.textSecondary, fontSize: 13, lineHeight: 19 },
+  sheetWrap: { flex: 1, backgroundColor: c.overlay, justifyContent: 'flex-end' },
+  sheetBox: { backgroundColor: c.card, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: 36 },
+  sheetTitle: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8 },
+  sheetItem: { paddingVertical: 15, borderBottomColor: c.border, borderBottomWidth: 1 },
+  sheetName: { color: c.text, fontSize: 16 },
   sheetCancel: { paddingVertical: 15, alignItems: 'center', marginTop: 6 },
   kv: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
-  kvLabel: { color: '#9CA3AF', fontSize: 13 },
-  kvValue: { color: '#E5E7EB', fontSize: 13, fontWeight: '600' },
+  kvLabel: { color: c.textSecondary, fontSize: 13 },
+  kvValue: { color: c.text, fontSize: 13, fontWeight: '600' },
   payRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  payLabel: { color: '#6B7280', fontSize: 11, fontWeight: '600', marginBottom: 2 },
-  payAmount: { color: '#F59E0B', fontSize: 28, fontWeight: '800' },
-  payMeta: { color: '#6B7280', fontSize: 12, marginTop: 4 },
-  payRpm: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
-  alert: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1F2937', borderRadius: 10, padding: 14, marginBottom: 8, borderLeftColor: '#EAB308', borderLeftWidth: 3 },
-  alertText: { color: '#E5E7EB', fontSize: 13, flex: 1 },
-  chev: { color: '#6B7280', fontSize: 18 },
-  svc: { paddingVertical: 13, borderBottomColor: '#374151', borderBottomWidth: 1 },
+  payLabel: { color: c.textMuted, fontSize: 11, fontWeight: '600', marginBottom: 2 },
+  payAmount: { color: c.accentText, fontSize: 28, fontWeight: '800' },
+  payMeta: { color: c.textMuted, fontSize: 12, marginTop: 4 },
+  payRpm: { color: c.textSecondary, fontSize: 13, fontWeight: '600' },
+  alert: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 10, padding: 14, marginBottom: 8, borderLeftColor: c.warning, borderLeftWidth: 3 },
+  alertText: { color: c.text, fontSize: 13, flex: 1 },
+  chev: { color: c.textMuted, fontSize: 18 },
+  svc: { paddingVertical: 13, borderBottomColor: c.border, borderBottomWidth: 1 },
   svcLast: { borderBottomWidth: 0 },
-  svcName: { color: '#E5E7EB', fontSize: 15, fontWeight: '500' },
-  svcSub: { color: '#6B7280', fontSize: 12, marginTop: 3, lineHeight: 17 },
-  soon: { color: '#6B7280', fontSize: 10, fontWeight: '700', marginTop: 4 },
-  ann: { paddingVertical: 11, borderBottomColor: '#374151', borderBottomWidth: 1 },
-  annTitle: { color: '#E5E7EB', fontSize: 14, fontWeight: '600' },
-  annBody: { color: '#9CA3AF', fontSize: 13, marginTop: 4, lineHeight: 18 },
+  svcName: { color: c.text, fontSize: 15, fontWeight: '500' },
+  svcSub: { color: c.textMuted, fontSize: 12, marginTop: 3, lineHeight: 17 },
+  soon: { color: c.textMuted, fontSize: 10, fontWeight: '700', marginTop: 4 },
+  ann: { paddingVertical: 11, borderBottomColor: c.border, borderBottomWidth: 1 },
+  annTitle: { color: c.text, fontSize: 14, fontWeight: '600' },
+  annBody: { color: c.textSecondary, fontSize: 13, marginTop: 4, lineHeight: 18 },
   sos: { backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 10 },
   sosText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   sosSub: { color: '#FCA5A5', fontSize: 12, marginTop: 3 },
   report: { backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 17, alignItems: 'center', marginTop: 10 },
   reportText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  callGhost: { borderColor: '#4B5563', borderWidth: 1, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 10 },
-  callGhostText: { color: '#9CA3AF', fontSize: 14, fontWeight: '500' },
-});
+  callGhost: { backgroundColor: c.card, borderColor: c.textFaint, borderWidth: 1, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 10 },
+  callGhostText: { color: c.text, fontSize: 14, fontWeight: '500' },
+}));
 
-const STATUS_COLORS = {
-  booked: '#3B82F6', dispatched: '#8B5CF6', at_pickup: '#EAB308',
-  in_transit: '#F59E0B', at_delivery: '#EAB308', delivered: '#10B981',
-};
 
 // "MDT5\n200 Goodman Dr\nLEWISBERRY, PA 17339" -> "Lewisberry, PA"
 function cityState(addr) {
@@ -106,6 +105,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const s = useS();
+  const { c, mode } = useTheme();
   const week = mondayOf(new Date());
 
   const profile = useQuery({ queryKey: ['profile'], queryFn: fetchProfile });
@@ -245,15 +246,15 @@ export default function HomeScreen() {
                   style={[
                     s.ann,
                     i === anns.length - 1 && s.svcLast,
-                    a.severity === 'critical' ? { borderLeftColor: '#EF4444', borderLeftWidth: 3, paddingLeft: 10 }
-                      : a.severity === 'warning' ? { borderLeftColor: '#EAB308', borderLeftWidth: 3, paddingLeft: 10 } : null,
+                    a.severity === 'critical' ? { borderLeftColor: c.danger, borderLeftWidth: 3, paddingLeft: 10 }
+                      : a.severity === 'warning' ? { borderLeftColor: c.warning, borderLeftWidth: 3, paddingLeft: 10 } : null,
                   ]}
                 >
                   {a.title ? (
                     <Text style={[
                       s.annTitle,
-                      a.severity === 'critical' && { color: '#EF4444' },
-                      a.severity === 'warning' && { color: '#EAB308' },
+                      a.severity === 'critical' && { color: c.danger },
+                      a.severity === 'warning' && { color: c.warning },
                     ]}>
                       {a.pinned ? '📌 ' : ''}{a.title}
                     </Text>
@@ -266,7 +267,7 @@ export default function HomeScreen() {
         ) : null}
 
         {carrier && (carrier.legalName || carrier.mc || carrier.dot || carrier.address) ? (
-          <View style={{ marginTop: 16, marginBottom: 2 }}>
+          <View style={s.carrierBox}>
             {carrier.legalName ? <Text style={s.carrierName}>{carrier.legalName}</Text> : null}
             {(carrier.mc || carrier.dot) ? (
               <Text style={s.carrier}>
@@ -295,7 +296,7 @@ export default function HomeScreen() {
           </View>
           <View style={s.kv}>
             <Text style={s.kvLabel}>{t('more.status')}</Text>
-            <Text style={[s.kvValue, { color: isOff ? '#9CA3AF' : onLoad ? '#F59E0B' : '#10B981' }]}>
+            <Text style={[s.kvValue, { color: isOff ? c.textSecondary : onLoad ? c.accentText : c.success }]}>
               {isOff && driver?.readyAt
                 ? t('home.offUntil', { time: new Date(driver.readyAt).toLocaleString([], { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' }) })
                 : isOff
@@ -324,8 +325,8 @@ export default function HomeScreen() {
               <View style={s.loadTop}>
                 <Text style={s.loadId}>{load.id}</Text>
                 {load.status ? (
-                  <View style={[s.badge, { backgroundColor: STATUS_COLORS[load.status] ?? '#4B5563' }]}>
-                    <Text style={s.badgeText}>{String(load.status).replace('_', ' ').toUpperCase()}</Text>
+                  <View style={[s.badge, { backgroundColor: chipFor(mode, load.status).bg }]}>
+                    <Text style={[s.badgeText, { color: chipFor(mode, load.status).fg }]}>{String(load.status).replace('_', ' ').toUpperCase()}</Text>
                   </View>
                 ) : null}
               </View>
@@ -398,7 +399,7 @@ export default function HomeScreen() {
         ) : null}
 
         <TouchableOpacity
-          style={[s.card, { marginTop: 20, paddingVertical: 20, backgroundColor: '#2A3649', borderColor: '#F59E0B', borderWidth: 1.5 }]}
+          style={[s.card, { marginTop: 20, paddingVertical: 20, backgroundColor: c.cardHi, borderColor: c.accent, borderWidth: 1.5 }]}
           onPress={() => router.push('/compliance?tab=truck')}
         >
           <View style={[s.payRow, { alignItems: 'center' }]}>
@@ -406,13 +407,13 @@ export default function HomeScreen() {
               width: 48, height: 48, borderRadius: 24, marginRight: 14,
               alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(245,158,11,0.18)',
             }}>
-              <TruckFolderIcon color="#F59E0B" size={26} />
+              <TruckFolderIcon color={c.accent} size={26} />
             </View>
             <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={[s.svcName, { color: '#FFFFFF', fontSize: 18, fontWeight: '700' }]}>{t('home.truckFolder')}</Text>
-              <Text style={[s.svcSub, { color: '#CBD5E1', fontSize: 13 }]}>{t('home.truckFolderSub')}</Text>
+              <Text style={[s.svcName, { color: c.text, fontSize: 18, fontWeight: '700' }]}>{t('home.truckFolder')}</Text>
+              <Text style={[s.svcSub, { color: c.textSecondary, fontSize: 13 }]}>{t('home.truckFolderSub')}</Text>
             </View>
-            <Text style={[s.chev, { color: '#F59E0B', fontSize: 28, fontWeight: '700' }]}>›</Text>
+            <Text style={[s.chev, { color: c.accentText, fontSize: 28, fontWeight: '700' }]}>›</Text>
           </View>
         </TouchableOpacity>
 
@@ -421,7 +422,7 @@ export default function HomeScreen() {
           style={[
             s.card,
             { paddingVertical: 24 },
-            !inspectedToday && { borderColor: '#EAB308', borderWidth: 2, backgroundColor: '#2B2610' },
+            !inspectedToday && { borderColor: c.warning, borderWidth: 2, backgroundColor: c.warnBg },
           ]}
           onPress={() => router.push('/inspection')}
         >
@@ -431,16 +432,16 @@ export default function HomeScreen() {
               alignItems: 'center', justifyContent: 'center',
               backgroundColor: inspectedToday ? 'rgba(16,185,129,0.15)' : 'rgba(234,179,8,0.18)',
             }}>
-              <InspectionIcon color={inspectedToday ? '#10B981' : '#EAB308'} size={30} />
+              <InspectionIcon color={inspectedToday ? c.success : c.warning} size={30} />
             </View>
             {inspectedToday ? (
-              <Text style={[s.alertText, { color: '#10B981', fontWeight: '700', fontSize: 17, flex: 1, paddingRight: 12 }]}>
+              <Text style={[s.alertText, { color: c.success, fontWeight: '700', fontSize: 17, flex: 1, paddingRight: 12 }]}>
                 {`✓ ${t('home.ptiDone')}`}
               </Text>
             ) : (
               <>
                 <View style={{ flex: 1 }} />
-                <Text style={{ color: '#EAB308', fontWeight: '700', fontSize: 22 }}>{t('home.ptiStart')} ›</Text>
+                <Text style={{ color: c.warning, fontWeight: '700', fontSize: 22 }}>{t('home.ptiStart')} ›</Text>
               </>
             )}
           </View>
@@ -459,7 +460,7 @@ export default function HomeScreen() {
                     disabled={soon}
                     onPress={() => openService(item)}
                   >
-                    <Text style={[s.svcName, soon && { color: '#6B7280' }]}>{item.name}</Text>
+                    <Text style={[s.svcName, soon && { color: c.textMuted }]}>{item.name}</Text>
                     {item.description ? <Text style={s.svcSub}>{item.description}</Text> : null}
                     {soon ? <Text style={s.soon}>{t('more.comingSoon')}</Text> : null}
                   </TouchableOpacity>

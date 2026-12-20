@@ -1,46 +1,48 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchChatMessages, sendChatMessage, markChatRead, fetchLoads } from '@/lib/api';
 import supabase from '@/lib/supabase';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 12 },
-  back: { color: '#F59E0B', fontSize: 15, marginBottom: 8 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#FFFFFF' },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingBottom: 12 },
+  back: { color: c.accentText, fontSize: 15, marginBottom: 8 },
+  title: { fontSize: 24, fontWeight: 'bold', color: c.text },
   chips: { flexDirection: 'row', marginTop: 12 },
-  chip: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 14, marginRight: 8, backgroundColor: '#374151' },
-  chipOn: { backgroundColor: '#F59E0B' },
-  chipText: { color: '#9CA3AF', fontSize: 12, fontWeight: '600' },
-  chipOnText: { color: '#0B0F14' },
+  chip: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 14, marginRight: 8, backgroundColor: c.border },
+  chipOn: { backgroundColor: c.accent },
+  chipText: { color: c.textSecondary, fontSize: 12, fontWeight: '600' },
+  chipOnText: { color: c.onAccent },
   list: { padding: 16, paddingBottom: 8 },
   row: { marginBottom: 12, maxWidth: '82%' },
   mine: { alignSelf: 'flex-end' },
   theirs: { alignSelf: 'flex-start' },
   bubble: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
-  bMine: { backgroundColor: '#F59E0B', borderBottomRightRadius: 4 },
-  bTheirs: { backgroundColor: '#1F2937', borderBottomLeftRadius: 4, borderColor: '#374151', borderWidth: 1 },
-  tMine: { color: '#0B0F14', fontSize: 15, lineHeight: 21 },
-  tTheirs: { color: '#E5E7EB', fontSize: 15, lineHeight: 21 },
-  sender: { color: '#6B7280', fontSize: 11, marginBottom: 4, marginLeft: 4, fontWeight: '600' },
+  bMine: { backgroundColor: c.accent, borderBottomRightRadius: 4 },
+  bTheirs: { backgroundColor: c.card, borderBottomLeftRadius: 4, borderColor: c.border, borderWidth: 1 },
+  tMine: { color: c.onAccent, fontSize: 15, lineHeight: 21 },
+  tTheirs: { color: c.text, fontSize: 15, lineHeight: 21 },
+  sender: { color: c.textMuted, fontSize: 11, marginBottom: 4, marginLeft: 4, fontWeight: '600' },
   meta: { flexDirection: 'row', alignItems: 'center', marginTop: 4, marginHorizontal: 4 },
-  time: { color: '#6B7280', fontSize: 10 },
-  tag: { backgroundColor: '#374151', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1, marginLeft: 6 },
-  tagText: { color: '#9CA3AF', fontSize: 9, fontWeight: '700' },
-  system: { color: '#6B7280', fontSize: 12, textAlign: 'center', marginVertical: 10, fontStyle: 'italic' },
-  empty: { color: '#6B7280', textAlign: 'center', marginTop: 60 },
-  bar: { flexDirection: 'row', padding: 12, backgroundColor: '#1F2937', borderTopColor: '#374151', borderTopWidth: 1, alignItems: 'flex-end' },
-  input: { flex: 1, backgroundColor: '#0B0F14', borderColor: '#374151', borderWidth: 1, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, color: '#FFFFFF', fontSize: 15, maxHeight: 110 },
-  send: { backgroundColor: '#F59E0B', borderRadius: 20, paddingHorizontal: 18, paddingVertical: 11, marginLeft: 8 },
-  sendOff: { backgroundColor: '#374151' },
-  sendText: { color: '#0B0F14', fontWeight: '700', fontSize: 14 },
-  err: { color: '#EF4444', fontSize: 12, textAlign: 'center', marginBottom: 6 },
-});
+  time: { color: c.textMuted, fontSize: 10 },
+  tag: { backgroundColor: c.border, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1, marginLeft: 6 },
+  tagText: { color: c.textSecondary, fontSize: 9, fontWeight: '700' },
+  system: { color: c.textMuted, fontSize: 12, textAlign: 'center', marginVertical: 10, fontStyle: 'italic' },
+  empty: { color: c.textMuted, textAlign: 'center', marginTop: 60 },
+  bar: { flexDirection: 'row', padding: 12, backgroundColor: c.bar, borderTopColor: c.border, borderTopWidth: 1, alignItems: 'flex-end' },
+  input: { flex: 1, backgroundColor: c.field, borderColor: c.border, borderWidth: 1, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, color: c.text, fontSize: 15, maxHeight: 110 },
+  send: { backgroundColor: c.accent, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 11, marginLeft: 8 },
+  sendOff: { backgroundColor: c.border },
+  sendText: { color: c.onAccent, fontWeight: '700', fontSize: 14 },
+  err: { color: c.danger, fontSize: 12, textAlign: 'center', marginBottom: 6 },
+}));
+
 
 function clock(iso?: string) {
   if (!iso) return '';
@@ -48,6 +50,8 @@ function clock(iso?: string) {
 }
 
 export default function ChatScreen() {
+  const s = useS();
+  const { c: pal } = useTheme();
   const qc = useQueryClient();
   const router = useRouter();
   const { t } = useTranslation();
@@ -131,7 +135,7 @@ export default function ChatScreen() {
           contentContainerStyle={s.list}
           onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}
         >
-          {isLoading && <ActivityIndicator color="#F59E0B" style={{ marginTop: 40 }} />}
+          {isLoading && <ActivityIndicator color={pal.accent} style={{ marginTop: 40 }} />}
           {error && <Text style={s.err}>{(error as Error).message}</Text>}
           {!isLoading && !messages.length && (
             <Text style={s.empty}>{t('chat.empty')}</Text>
@@ -167,7 +171,7 @@ export default function ChatScreen() {
           <TextInput
             style={s.input}
             placeholder={loadRef ? t('chat.placeholderLoad', { load: loadRef }) : t('chat.placeholder')}
-            placeholderTextColor="#6B7280"
+            placeholderTextColor={pal.textMuted}
             value={text}
             onChangeText={setText}
             multiline

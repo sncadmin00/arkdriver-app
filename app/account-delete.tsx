@@ -1,32 +1,36 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchDeletionRequest, requestAccountDeletion } from '@/lib/api';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16 },
-  back: { color: '#F59E0B', fontSize: 15, fontWeight: '600', marginBottom: 10 },
-  title: { fontSize: 22, fontWeight: 'bold', color: '#FFFFFF' },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16 },
+  back: { color: c.accentText, fontSize: 15, fontWeight: '600', marginBottom: 10 },
+  title: { fontSize: 22, fontWeight: 'bold', color: c.text },
   body: { padding: 20 },
-  para: { color: '#E5E7EB', fontSize: 14, lineHeight: 21, marginBottom: 14 },
-  keep: { backgroundColor: '#1F2937', borderRadius: 10, padding: 14, borderColor: '#374151', borderWidth: 1, marginBottom: 18 },
-  keepTitle: { color: '#F59E0B', fontSize: 13, fontWeight: '700', marginBottom: 8 },
-  keepItem: { color: '#9CA3AF', fontSize: 13, lineHeight: 20 },
-  label: { color: '#9CA3AF', fontSize: 13, fontWeight: '600', marginBottom: 8 },
-  input: { backgroundColor: '#1F2937', borderRadius: 8, padding: 12, color: '#FFFFFF', borderColor: '#374151', borderWidth: 1, height: 90, textAlignVertical: 'top', marginBottom: 20 },
-  danger: { backgroundColor: '#EF4444', borderRadius: 8, paddingVertical: 14, alignItems: 'center' },
+  para: { color: c.text, fontSize: 14, lineHeight: 21, marginBottom: 14 },
+  keep: { backgroundColor: c.card, borderRadius: 10, padding: 14, borderColor: c.border, borderWidth: 1, marginBottom: 18 },
+  keepTitle: { color: c.accentText, fontSize: 13, fontWeight: '700', marginBottom: 8 },
+  keepItem: { color: c.textSecondary, fontSize: 13, lineHeight: 20 },
+  label: { color: c.textSecondary, fontSize: 13, fontWeight: '600', marginBottom: 8 },
+  input: { backgroundColor: c.card, borderRadius: 8, padding: 12, color: c.text, borderColor: c.border, borderWidth: 1, height: 90, textAlignVertical: 'top', marginBottom: 20 },
+  danger: { backgroundColor: c.danger, borderRadius: 8, paddingVertical: 14, alignItems: 'center' },
   dangerText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-  pending: { backgroundColor: '#EAB30818', borderColor: '#EAB308', borderWidth: 1, borderRadius: 10, padding: 16 },
-  pendingTitle: { color: '#EAB308', fontWeight: '700', fontSize: 15, marginBottom: 8 },
-  pendingText: { color: '#E5E7EB', fontSize: 13, lineHeight: 20 },
-});
+  pending: { backgroundColor: '#EAB30818', borderColor: c.warning, borderWidth: 1, borderRadius: 10, padding: 16 },
+  pendingTitle: { color: c.warning, fontWeight: '700', fontSize: 15, marginBottom: 8 },
+  pendingText: { color: c.text, fontSize: 13, lineHeight: 20 },
+}));
+
 
 export default function AccountDeleteScreen() {
+  const s = useS();
+  const { c: pal } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -89,7 +93,7 @@ export default function AccountDeleteScreen() {
               <TextInput
                 style={s.input}
                 placeholder={t('deleteAccount.reasonHint')}
-                placeholderTextColor="#6B7280"
+                placeholderTextColor={pal.textMuted}
                 multiline
                 maxLength={1000}
                 value={reason}

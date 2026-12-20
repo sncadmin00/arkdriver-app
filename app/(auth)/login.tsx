@@ -1,19 +1,23 @@
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import supabase from '@/lib/supabase';
 import { useTranslation } from 'react-i18next';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0B0F14', paddingHorizontal: 24, justifyContent: 'center' },
-  logoText: { fontSize: 32, fontWeight: 'bold', color: '#FFFFFF', marginBottom: 48, textAlign: 'center' },
-  input: { borderWidth: 1, borderColor: '#374151', borderRadius: 8, padding: 12, marginBottom: 16, color: '#FFFFFF', backgroundColor: '#1F2937' },
-  button: { backgroundColor: '#F59E0B', borderRadius: 8, padding: 14, alignItems: 'center' },
-  buttonText: { color: '#0B0F14', fontSize: 16, fontWeight: '600' },
-  errorText: { color: '#EF4444', marginTop: 8 },
-});
+const useS = makeStyles((c) => ({
+  container: { flex: 1, backgroundColor: c.bg, paddingHorizontal: 24, justifyContent: 'center' },
+  logoText: { fontSize: 32, fontWeight: 'bold', color: c.text, marginBottom: 48, textAlign: 'center' },
+  input: { borderWidth: 1, borderColor: c.border, borderRadius: 8, padding: 12, marginBottom: 16, color: c.text, backgroundColor: c.card },
+  button: { backgroundColor: c.accent, borderRadius: 8, padding: 14, alignItems: 'center' },
+  buttonText: { color: c.onAccent, fontSize: 16, fontWeight: '600' },
+  errorText: { color: c.danger, marginTop: 8 },
+}));
+
 
 export default function LoginScreen() {
+  const styles = useS();
+  const { c: pal } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
@@ -41,11 +45,11 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.logoText}>{t('auth.title')}</Text>
-      <TextInput style={styles.input} placeholder={t("auth.email")} placeholderTextColor="#6B7280" value={email} onChangeText={setEmail} keyboardType="email-address" editable={!loading} />
-      <TextInput style={styles.input} placeholder={t("auth.password")} placeholderTextColor="#6B7280" value={password} onChangeText={setPassword} secureTextEntry editable={!loading} />
+      <TextInput style={styles.input} placeholder={t("auth.email")} placeholderTextColor={pal.textMuted} value={email} onChangeText={setEmail} keyboardType="email-address" editable={!loading} />
+      <TextInput style={styles.input} placeholder={t("auth.password")} placeholderTextColor={pal.textMuted} value={password} onChangeText={setPassword} secureTextEntry editable={!loading} />
       {error && <Text style={styles.errorText}>{error}</Text>}
       <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={loading}>
-        {loading ? <ActivityIndicator color="#0B0F14" /> : <Text style={styles.buttonText}>{t('auth.login')}</Text>}
+        {loading ? <ActivityIndicator color={pal.onAccent} /> : <Text style={styles.buttonText}>{t('auth.login')}</Text>}
       </TouchableOpacity>
     </View>
   );

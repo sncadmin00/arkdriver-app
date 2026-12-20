@@ -1,17 +1,19 @@
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { makeStyles } from '@/lib/theme';
 
-const s = StyleSheet.create({
+const useS = makeStyles((c) => ({
   wrap: { marginTop: 12 },
-  row: { backgroundColor: '#1F2937', borderRadius: 10, padding: 13, marginBottom: 8, borderColor: '#374151', borderWidth: 1 },
-  rowOn: { borderColor: '#F59E0B', borderWidth: 2 },
+  row: { backgroundColor: c.card, borderRadius: 10, padding: 13, marginBottom: 8, borderColor: c.border, borderWidth: 1 },
+  rowOn: { borderColor: c.accent, borderWidth: 2 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  name: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
-  total: { color: '#F59E0B', fontSize: 15, fontWeight: '700' },
-  meta: { color: '#9CA3AF', fontSize: 12, marginTop: 5 },
-  note: { color: '#EAB308', fontSize: 11, marginTop: 5, lineHeight: 15 },
-  same: { color: '#6B7280', fontSize: 11, marginTop: 5 },
-});
+  name: { color: c.text, fontSize: 15, fontWeight: '600' },
+  total: { color: c.accentText, fontSize: 15, fontWeight: '700' },
+  meta: { color: c.textSecondary, fontSize: 12, marginTop: 5 },
+  note: { color: c.warning, fontSize: 11, marginTop: 5, lineHeight: 15 },
+  same: { color: c.textMuted, fontSize: 11, marginTop: 5 },
+}));
+
 
 const money = (n) =>
   typeof n === 'number' ? `$${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—';
@@ -20,6 +22,7 @@ const LABEL = { fastest: 'fastest', no_toll: 'noToll', cheapest: 'cheapest' };
 
 export default function RouteOptions({ options, selected, onSelect }) {
   const { t } = useTranslation();
+  const s = useS();
   if (!options?.length || options.length < 2) return null;
 
   // Drop an option whose numbers duplicate an earlier one (HERE often makes

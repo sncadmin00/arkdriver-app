@@ -1,68 +1,70 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { View as RNView, Modal, Linking } from 'react-native';
+import { makeStyles, useTheme } from '@/lib/theme';
 import { WebView } from 'react-native-webview';
 import { fetchSettlement, fetchDebts, fetchAccounting, fetchFuel, fetchTolls, fetchYtd, fetchTaxDocuments, fetchTaxDocumentUrl, fetchProfile, createBankLink, fetchStatementUrl, mondayOf, shiftWeek } from '@/lib/api';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 14 },
-  back: { color: '#F59E0B', fontSize: 15, marginBottom: 8 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#FFFFFF' },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingBottom: 14 },
+  back: { color: c.accentText, fontSize: 15, marginBottom: 8 },
+  title: { fontSize: 24, fontWeight: 'bold', color: c.text },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 },
-  navBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8, backgroundColor: '#374151' },
+  navBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8, backgroundColor: c.border },
   navOff: { opacity: 0.35 },
-  navText: { color: '#E5E7EB', fontSize: 16, fontWeight: '700' },
-  week: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
-  weekSub: { color: '#6B7280', fontSize: 11, marginTop: 2, textAlign: 'center' },
+  navText: { color: c.text, fontSize: 16, fontWeight: '700' },
+  week: { color: c.text, fontSize: 14, fontWeight: '600' },
+  weekSub: { color: c.textMuted, fontSize: 11, marginTop: 2, textAlign: 'center' },
   body: { padding: 20, paddingBottom: 50 },
-  hero: { backgroundColor: '#1F2937', borderRadius: 14, padding: 20, marginBottom: 18, borderColor: '#374151', borderWidth: 1 },
-  heroEst: { borderColor: '#EAB308' },
-  heroPaid: { borderColor: '#10B981' },
-  heroLabel: { color: '#9CA3AF', fontSize: 12, fontWeight: '600' },
-  heroAmount: { color: '#FFFFFF', fontSize: 36, fontWeight: '800', marginTop: 6 },
-  heroEstAmount: { color: '#EAB308' },
-  heroPaidAmount: { color: '#10B981' },
+  hero: { backgroundColor: c.card, borderRadius: 14, padding: 20, marginBottom: 18, borderColor: c.border, borderWidth: 1 },
+  heroEst: { borderColor: c.warning },
+  heroPaid: { borderColor: c.success },
+  heroLabel: { color: c.textSecondary, fontSize: 12, fontWeight: '600' },
+  heroAmount: { color: c.text, fontSize: 36, fontWeight: '800', marginTop: 6 },
+  heroEstAmount: { color: c.warning },
+  heroPaidAmount: { color: c.success },
   heroNote: { fontSize: 12, marginTop: 10, lineHeight: 18 },
-  section: { color: '#6B7280', fontSize: 11, fontWeight: '700', marginBottom: 10, letterSpacing: 0.6, marginTop: 6 },
-  card: { backgroundColor: '#1F2937', borderRadius: 12, padding: 16, marginBottom: 18, borderColor: '#374151', borderWidth: 1 },
+  section: { color: c.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 10, letterSpacing: 0.6, marginTop: 6 },
+  card: { backgroundColor: c.card, borderRadius: 12, padding: 16, marginBottom: 18, borderColor: c.border, borderWidth: 1 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
-  label: { color: '#9CA3AF', fontSize: 14, flex: 1, paddingRight: 12 },
-  value: { color: '#E5E7EB', fontSize: 14, fontWeight: '600' },
-  neg: { color: '#EF4444' },
-  pos: { color: '#10B981' },
-  divider: { height: 1, backgroundColor: '#374151', marginVertical: 8 },
-  total: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  loadRef: { color: '#E5E7EB', fontSize: 14, fontWeight: '600' },
-  loadMiles: { color: '#6B7280', fontSize: 12, marginTop: 2 },
-  empty: { color: '#6B7280', fontSize: 13 },
-  strike: { color: '#6B7280', fontSize: 12, textDecorationLine: 'line-through', marginTop: 2 },
-  rpm: { color: '#F59E0B', fontSize: 12, fontWeight: '600', marginTop: 3 },
-  chev: { color: '#6B7280', fontSize: 18, marginLeft: 8 },
-  sheetWrap: { flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' },
-  sheetBox: { backgroundColor: '#1F2937', borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: 36 },
-  sheetTitle: { color: '#6B7280', fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 10 },
+  label: { color: c.textSecondary, fontSize: 14, flex: 1, paddingRight: 12 },
+  value: { color: c.text, fontSize: 14, fontWeight: '600' },
+  neg: { color: c.danger },
+  pos: { color: c.success },
+  divider: { height: 1, backgroundColor: c.border, marginVertical: 8 },
+  total: { color: c.text, fontSize: 15, fontWeight: '700' },
+  loadRef: { color: c.text, fontSize: 14, fontWeight: '600' },
+  loadMiles: { color: c.textMuted, fontSize: 12, marginTop: 2 },
+  empty: { color: c.textMuted, fontSize: 13 },
+  strike: { color: c.textMuted, fontSize: 12, textDecorationLine: 'line-through', marginTop: 2 },
+  rpm: { color: c.accentText, fontSize: 12, fontWeight: '600', marginTop: 3 },
+  chev: { color: c.textMuted, fontSize: 18, marginLeft: 8 },
+  sheetWrap: { flex: 1, backgroundColor: c.overlay, justifyContent: 'flex-end' },
+  sheetBox: { backgroundColor: c.card, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: 36 },
+  sheetTitle: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 10 },
   sheetCancel: { paddingVertical: 15, alignItems: 'center', marginTop: 6 },
-  weekRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, borderBottomColor: '#374151', borderBottomWidth: 1 },
-  weekRowDate: { color: '#FFFFFF', fontSize: 15 },
-  weekRowAmt: { color: '#E5E7EB', fontSize: 15, fontWeight: '600' },
-  weekRowTag: { color: '#F59E0B', fontSize: 12, fontWeight: '600' },
-  yearChip: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 14, marginRight: 8, backgroundColor: '#374151' },
-  yearChipOn: { backgroundColor: '#F59E0B' },
-  yearText: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
-  yearTextOn: { color: '#0B0F14' },
-  bankBtn: { borderColor: '#F59E0B', borderWidth: 1, borderRadius: 8, paddingVertical: 11, alignItems: 'center', marginTop: 14 },
-  bankBtnText: { color: '#F59E0B', fontWeight: '600', fontSize: 14 },
-  mBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#1F2937', paddingTop: 56, paddingBottom: 14, paddingHorizontal: 20 },
-  mTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
-  mAction: { color: '#F59E0B', fontSize: 16, fontWeight: '600' },
-  err: { color: '#EF4444', fontSize: 13 },
-});
+  weekRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, borderBottomColor: c.border, borderBottomWidth: 1 },
+  weekRowDate: { color: c.text, fontSize: 15 },
+  weekRowAmt: { color: c.text, fontSize: 15, fontWeight: '600' },
+  weekRowTag: { color: c.accentText, fontSize: 12, fontWeight: '600' },
+  yearChip: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 14, marginRight: 8, backgroundColor: c.border },
+  yearChipOn: { backgroundColor: c.accent },
+  yearText: { color: c.textSecondary, fontSize: 13, fontWeight: '600' },
+  yearTextOn: { color: c.onAccent },
+  bankBtn: { borderColor: c.accent, borderWidth: 1, borderRadius: 8, paddingVertical: 11, alignItems: 'center', marginTop: 14 },
+  bankBtnText: { color: c.accentText, fontWeight: '600', fontSize: 14 },
+  mBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: c.bar, paddingTop: 56, paddingBottom: 14, paddingHorizontal: 20 },
+  mTitle: { color: c.text, fontSize: 17, fontWeight: '700' },
+  mAction: { color: c.accentText, fontSize: 16, fontWeight: '600' },
+  err: { color: c.danger, fontSize: 13 },
+}));
+
 
 const money = (n) =>
   typeof n === 'number'
@@ -89,6 +91,8 @@ function localDate(value) {
 }
 
 function TxnSection({ title, data, showGallons }) {
+  const s = useS();
+  const { c: pal } = useTheme();
   const { t: tr } = useTranslation();
   const rows = data?.transactions ?? data?.items ?? [];
   const t = data?.totals;
@@ -102,7 +106,7 @@ function TxnSection({ title, data, showGallons }) {
           <Text style={[s.empty, { marginBottom: 10 }]}>{tr('pay.rolledUp')}</Text>
         ) : null}
         {rows.map((r, i) => (
-          <View key={r.id ?? i} style={{ paddingVertical: 8, borderBottomColor: '#374151', borderBottomWidth: i === rows.length - 1 ? 0 : 1 }}>
+          <View key={r.id ?? i} style={{ paddingVertical: 8, borderBottomColor: pal.border, borderBottomWidth: i === rows.length - 1 ? 0 : 1 }}>
             <View style={s.row}>
               <View style={{ flex: 1, paddingRight: 12 }}>
                 <Text style={s.loadRef}>{r.location ?? r.description ?? '—'}</Text>
@@ -153,6 +157,8 @@ function TxnSection({ title, data, showGallons }) {
 }
 
 export default function PayScreen() {
+  const s = useS();
+  const { c: pal } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const thisWeek = mondayOf(new Date());
@@ -266,17 +272,17 @@ export default function PayScreen() {
         style={s.container}
         contentContainerStyle={s.body}
         refreshControl={
-          <RefreshControl refreshing={st.isFetching} tintColor="#F59E0B" onRefresh={() => { st.refetch(); dt.refetch(); acc.refetch(); fuel.refetch(); tolls.refetch(); }} />
+          <RefreshControl refreshing={st.isFetching} tintColor={pal.accent} onRefresh={() => { st.refetch(); dt.refetch(); acc.refetch(); fuel.refetch(); tolls.refetch(); }} />
         }
       >
-        {st.isLoading && <ActivityIndicator color="#F59E0B" style={{ marginTop: 30 }} />}
+        {st.isLoading && <ActivityIndicator color={pal.accent} style={{ marginTop: 30 }} />}
         {st.error && <Text style={s.err}>{st.error.message}</Text>}
 
         {settlement && (
-            <View style={[s.hero, { borderColor: '#F59E0B' }]}>
+            <View style={[s.hero, { borderColor: pal.accent }]}>
               <Text style={s.heroLabel}>{t('home.grossLabel')}</Text>
-              <Text style={[s.heroAmount, { color: '#F59E0B' }]}>{money(freightGross)}</Text>
-              <Text style={[s.heroNote, { color: '#6B7280' }]}>
+              <Text style={[s.heroAmount, { color: pal.accentText }]}>{money(freightGross)}</Text>
+              <Text style={[s.heroNote, { color: pal.textMuted }]}>
                 {dispatched ? t('pay.statementOut') : t('home.afterStatement')}
               </Text>
             </View>
@@ -355,7 +361,7 @@ export default function PayScreen() {
               <View style={s.divider} />
               <View style={s.row}>
                 <Text style={s.total}>{paid ? t('pay.paid') : t('pay.netFinal')}</Text>
-                <Text style={[s.total, paid ? s.pos : { color: '#EAB308' }]}>
+                <Text style={[s.total, paid ? s.pos : { color: pal.warning }]}>
                   {money(settlement.payable)}
                 </Text>
               </View>
@@ -481,7 +487,7 @@ export default function PayScreen() {
               <View style={s.divider} />
               <View style={s.row}>
                 <Text style={s.total}>{paid ? t('pay.paid') : t('pay.estimatedNet')}</Text>
-                <Text style={[s.total, paid ? s.pos : { color: '#EAB308' }]}>{money(settlement.payable)}</Text>
+                <Text style={[s.total, paid ? s.pos : { color: pal.warning }]}>{money(settlement.payable)}</Text>
               </View>
             </View>
           </>
@@ -568,7 +574,7 @@ export default function PayScreen() {
                   </View>
                   {filed ? (
                     <TouchableOpacity onPress={() => openTax(yr)}>
-                      <Text style={[s.value, { color: '#F59E0B' }]}>{t('pay.taxView')}</Text>
+                      <Text style={[s.value, { color: pal.accentText }]}>{t('pay.taxView')}</Text>
                     </TouchableOpacity>
                   ) : (
                     <Text style={s.empty}>{t('pay.taxPending')}</Text>
@@ -699,7 +705,7 @@ export default function PayScreen() {
       </Modal>
 
       <Modal visible={!!viewer} animationType="slide" onRequestClose={() => setViewer(null)}>
-        <View style={{ flex: 1, backgroundColor: '#0B0F14' }}>
+        <View style={{ flex: 1, backgroundColor: pal.bg }}>
           <View style={s.mBar}>
             <Text style={s.mTitle}>1099</Text>
             <TouchableOpacity onPress={() => setViewer(null)}>

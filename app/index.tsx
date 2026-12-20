@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { Redirect } from 'expo-router';
 import supabase from '@/lib/supabase';
+import { useTheme } from '@/lib/theme';
 
 export default function Index() {
+  const { c: pal } = useTheme();
   const [checking, setChecking] = useState(true);
   const [signedIn, setSignedIn] = useState(false);
 
@@ -16,8 +18,8 @@ export default function Index() {
 
   if (checking) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#0B0F14', justifyContent: 'center' }}>
-        <ActivityIndicator color="#F59E0B" />
+      <View style={{ flex: 1, backgroundColor: pal.bg, justifyContent: 'center' }}>
+        <ActivityIndicator color={pal.accent} />
       </View>
     );
   }

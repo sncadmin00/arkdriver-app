@@ -8,6 +8,7 @@ import supabase from '@/lib/supabase';
 import { flush } from '@/lib/incidentQueue';
 import { syncRepairs } from '@/lib/repairSync';
 import { registerForPush } from '@/lib/push';
+import { ThemeProvider } from '@/lib/theme';
 import '@/i18n';
 
 /**
@@ -86,10 +87,12 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack>
+      <ThemeProvider>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

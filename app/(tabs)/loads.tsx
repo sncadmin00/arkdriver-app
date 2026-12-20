@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
@@ -8,51 +8,51 @@ import { fetchLoads } from '@/lib/api';
 import Countdown from '@/components/Countdown';
 import type { Load } from '@/types';
 import { matchesLoad, hasPrice } from '@/lib/loadSearch';
+import { makeStyles, useTheme } from '@/lib/theme';
+import { chipFor } from '@/lib/statusChips';
 
-const STATUS_COLORS: Record<string, string> = {
-  booked: '#3B82F6',
-  dispatched: '#8B5CF6',
-  in_transit: '#F59E0B',
-  delivered: '#10B981',
-};
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 24, paddingBottom: 20 },
-  title: { fontSize: 26, fontWeight: 'bold', color: '#FFFFFF' },
+const useStyles = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 24, paddingBottom: 20, borderBottomColor: c.border, borderBottomWidth: 1 },
+  title: { fontSize: 26, fontWeight: 'bold', color: c.text },
   list: { padding: 24 },
-  card: { backgroundColor: '#1F2937', borderRadius: 12, padding: 16, marginBottom: 14, borderColor: '#374151', borderWidth: 1 },
+  card: { backgroundColor: c.card, borderRadius: 12, padding: 16, marginBottom: 14, borderColor: c.border, borderWidth: 1, ...c.cardFx },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  loadId: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
+  loadId: { color: c.text, fontWeight: '700', fontSize: 16 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
-  ref: { color: '#6B7280', fontSize: 11, marginBottom: 12 },
+  badgeText: { fontSize: 11, fontWeight: '600' },
+  ref: { color: c.textMuted, fontSize: 11, marginBottom: 12 },
   leg: { marginBottom: 10 },
-  legLabel: { color: '#6B7280', fontSize: 10, fontWeight: '600', marginBottom: 2 },
-  legText: { color: '#E5E7EB', fontSize: 13, lineHeight: 18 },
-  legTime: { color: '#9CA3AF', fontSize: 11, marginTop: 2 },
-  footer: { borderTopColor: '#374151', borderTopWidth: 1, marginTop: 6, paddingTop: 10 },
-  miles: { color: '#F59E0B', fontWeight: '600', fontSize: 13 },
-  empty: { color: '#6B7280', textAlign: 'center', marginTop: 40 },
-  search: { backgroundColor: '#111827', color: '#FFFFFF', borderRadius: 12, borderColor: '#374151', borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, marginTop: 14 },
+  legLabel: { color: c.textMuted, fontSize: 10, fontWeight: '600', marginBottom: 2 },
+  legText: { color: c.text, fontSize: 13, lineHeight: 18 },
+  legTime: { color: c.textSecondary, fontSize: 11, marginTop: 2 },
+  footer: { borderTopColor: c.border, borderTopWidth: 1, marginTop: 6, paddingTop: 10 },
+  miles: { color: c.accentText, fontWeight: '600', fontSize: 13 },
+  empty: { color: c.textMuted, textAlign: 'center', marginTop: 40 },
+  search: { backgroundColor: c.field, color: c.text, borderRadius: 12, borderColor: c.border, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, marginTop: 14 },
   tabs: { flexDirection: 'row', marginTop: 14 },
-  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 14, marginRight: 8, backgroundColor: '#374151' },
-  tabOn: { backgroundColor: '#F59E0B' },
-  tabText: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
-  tabOnText: { color: '#0B0F14' },
-});
+  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 14, marginRight: 8, backgroundColor: c.border },
+  tabOn: { backgroundColor: c.accent },
+  tabText: { color: c.textSecondary, fontSize: 13, fontWeight: '600' },
+  tabOnText: { color: c.onAccent },
+}));
 
 function StatusBadge({ status }: { status?: string }) {
+  const styles = useStyles();
+  const { mode } = useTheme();
   if (!status) return null;
+  const chip = chipFor(mode, status);
   return (
-    <View style={[styles.badge, { backgroundColor: STATUS_COLORS[status] ?? '#4B5563' }]}>
-      <Text style={styles.badgeText}>{status.replace('_', ' ').toUpperCase()}</Text>
+    <View style={[styles.badge, { backgroundColor: chip.bg }]}>
+      <Text style={[styles.badgeText, { color: chip.fg }]}>{status.replace('_', ' ').toUpperCase()}</Text>
     </View>
   );
 }
 
 export default function LoadsScreen() {
+  const styles = useStyles();
+  const { c } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   const [scope, setScope] = useState('active');
@@ -74,7 +74,7 @@ export default function LoadsScreen() {
             value={query}
             onChangeText={setQuery}
             placeholder={hasPrice(loads) ? t('loads.searchPlaceholderPrice') : t('loads.searchPlaceholder')}
-            placeholderTextColor="#6B7280"
+            placeholderTextColor={c.textMuted}
             autoCapitalize="none"
             autoCorrect={false}
             clearButtonMode="while-editing"
@@ -98,7 +98,7 @@ export default function LoadsScreen() {
         {isLoading ? (
           <Text style={styles.empty}>Loading…</Text>
         ) : error ? (
-          <Text style={[styles.empty, { color: '#EF4444' }]}>{error.message}</Text>
+          <Text style={[styles.empty, { color: c.danger }]}>{error.message}</Text>
         ) : !loads?.length ? (
           <Text style={styles.empty}>{scope === 'history' ? t('loads.noHistory') : t('loads.noActive')}</Text>
         ) : !shown?.length ? (

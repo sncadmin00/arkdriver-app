@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal, RefreshControl } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Share } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,60 +7,64 @@ import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchCompliance, fetchTruckDocuments, fetchDocumentUrl, fetchInspections } from '@/lib/api';
+import { makeStyles, useTheme, type Palette } from '@/lib/theme';
 
-const STATE: Record<string, { color: string; bg: string }> = {
-  ok:      { color: '#10B981', bg: '#10B98118' },
-  soon:    { color: '#EAB308', bg: '#EAB30818' },
-  expired: { color: '#EF4444', bg: '#EF444418' },
-  missing: { color: '#6B7280', bg: '#37415155' },
-};
-
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 12 },
-  back: { color: '#F59E0B', fontSize: 15, fontWeight: '600', marginBottom: 10 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#FFFFFF' },
-  tabs: { flexDirection: 'row', marginTop: 14 },
-  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 14, marginRight: 8, backgroundColor: '#374151' },
-  tabOn: { backgroundColor: '#F59E0B' },
-  tabText: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
-  tabOnText: { color: '#0B0F14' },
-  body: { padding: 20, paddingBottom: 50 },
-  inspCard: { backgroundColor: '#1F2937', borderRadius: 12, marginBottom: 12, borderColor: '#374151', borderWidth: 1, padding: 15 },
-  inspTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 },
-  inspType: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
-  inspDate: { color: '#9CA3AF', fontSize: 12, marginTop: 2 },
-  inspMeta: { color: '#6B7280', fontSize: 12, marginTop: 6 },
-  inspDefect: { color: '#FCA5A5', fontSize: 12, marginTop: 6 },
-  inspEmpty: { color: '#6B7280', fontSize: 13, textAlign: 'center', marginTop: 30 },
-  banner: { borderRadius: 10, padding: 14, marginBottom: 18, borderWidth: 1 },
-  bannerText: { fontSize: 13, fontWeight: '600', lineHeight: 19 },
-  unit: { color: '#6B7280', fontSize: 12, marginBottom: 14 },
-  card: { backgroundColor: '#1F2937', borderRadius: 12, marginBottom: 12, borderColor: '#374151', borderWidth: 1, padding: 15 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  label: { color: '#FFFFFF', fontSize: 15, fontWeight: '600', flex: 1, paddingRight: 10 },
-  pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  pillText: { fontSize: 10, fontWeight: '700' },
-  rule: { color: '#6B7280', fontSize: 11, marginTop: 4 },
-  hint: { color: '#9CA3AF', fontSize: 12, marginTop: 8, lineHeight: 17 },
-  meta: { color: '#9CA3AF', fontSize: 12, marginTop: 8 },
-  days: { fontWeight: '600' },
-  view: { borderColor: '#F59E0B', borderWidth: 1, borderRadius: 8, paddingVertical: 10, alignItems: 'center' },
-  viewText: { color: '#F59E0B', fontWeight: '600', fontSize: 13 },
-  note: { color: '#6B7280', fontSize: 12, marginTop: 16, lineHeight: 18, textAlign: 'center' },
-  err: { color: '#EF4444', fontSize: 13 },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  share: { paddingHorizontal: 22, marginTop: 0 },
-  modal: { flex: 1, backgroundColor: '#0B0F14' },
-  modalBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 58, paddingBottom: 14, paddingHorizontal: 20, backgroundColor: '#1F2937' },
-  modalTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '600', flex: 1, paddingRight: 16 },
-  modalClose: { color: '#F59E0B', fontSize: 16, fontWeight: '600' },
-  modalLoad: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0B0F14' },
+const STATE = (p: Palette): Record<string, { color: string; bg: string }> => ({
+  ok:      { color: p.success, bg: p.success + '18' },
+  soon:    { color: p.warning, bg: p.warning + '18' },
+  expired: { color: p.danger, bg: p.danger + '18' },
+  missing: { color: p.textMuted, bg: p.border + '88' },
 });
 
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingBottom: 12 },
+  back: { color: c.accentText, fontSize: 15, fontWeight: '600', marginBottom: 10 },
+  title: { fontSize: 24, fontWeight: 'bold', color: c.text },
+  tabs: { flexDirection: 'row', marginTop: 14 },
+  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 14, marginRight: 8, backgroundColor: c.border },
+  tabOn: { backgroundColor: c.accent },
+  tabText: { color: c.textSecondary, fontSize: 13, fontWeight: '600' },
+  tabOnText: { color: c.onAccent },
+  body: { padding: 20, paddingBottom: 50 },
+  inspCard: { backgroundColor: c.card, borderRadius: 12, marginBottom: 12, borderColor: c.border, borderWidth: 1, padding: 15 },
+  inspTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 },
+  inspType: { color: c.text, fontSize: 15, fontWeight: '600' },
+  inspDate: { color: c.textSecondary, fontSize: 12, marginTop: 2 },
+  inspMeta: { color: c.textMuted, fontSize: 12, marginTop: 6 },
+  inspDefect: { color: c.danger, fontSize: 12, marginTop: 6 },
+  inspEmpty: { color: c.textMuted, fontSize: 13, textAlign: 'center', marginTop: 30 },
+  banner: { borderRadius: 10, padding: 14, marginBottom: 18, borderWidth: 1 },
+  bannerText: { fontSize: 13, fontWeight: '600', lineHeight: 19 },
+  unit: { color: c.textMuted, fontSize: 12, marginBottom: 14 },
+  card: { backgroundColor: c.card, borderRadius: 12, marginBottom: 12, borderColor: c.border, borderWidth: 1, padding: 15 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  label: { color: c.text, fontSize: 15, fontWeight: '600', flex: 1, paddingRight: 10 },
+  pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  pillText: { fontSize: 10, fontWeight: '700' },
+  rule: { color: c.textMuted, fontSize: 11, marginTop: 4 },
+  hint: { color: c.textSecondary, fontSize: 12, marginTop: 8, lineHeight: 17 },
+  meta: { color: c.textSecondary, fontSize: 12, marginTop: 8 },
+  days: { fontWeight: '600' },
+  view: { borderColor: c.accent, borderWidth: 1, borderRadius: 8, paddingVertical: 10, alignItems: 'center' },
+  viewText: { color: c.accentText, fontWeight: '600', fontSize: 13 },
+  note: { color: c.textMuted, fontSize: 12, marginTop: 16, lineHeight: 18, textAlign: 'center' },
+  err: { color: c.danger, fontSize: 13 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  share: { paddingHorizontal: 22, marginTop: 0 },
+  modal: { flex: 1, backgroundColor: c.bg },
+  modalBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 58, paddingBottom: 14, paddingHorizontal: 20, backgroundColor: c.card },
+  modalTitle: { color: c.text, fontSize: 16, fontWeight: '600', flex: 1, paddingRight: 16 },
+  modalClose: { color: c.accentText, fontSize: 16, fontWeight: '600' },
+  modalLoad: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center', backgroundColor: c.bg },
+}));
+
+
 function Pill({ state, label }: { state: string; label?: string }) {
-  const c = STATE[state] ?? STATE.missing;
+  const s = useS();
+  const { c: pal } = useTheme();
+  const c = STATE(pal)[state] ?? STATE(pal).missing;
   return (
     <View style={[s.pill, { backgroundColor: c.bg }]}>
       <Text style={[s.pillText, { color: c.color }]}>
@@ -71,6 +75,8 @@ function Pill({ state, label }: { state: string; label?: string }) {
 }
 
 function Slot({ slot, shareable }: { slot: any; shareable?: boolean }) {
+  const s = useS();
+  const { c: pal } = useTheme();
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null);
@@ -105,7 +111,7 @@ function Slot({ slot, shareable }: { slot: any; shareable?: boolean }) {
     }
   }
 
-  const c = STATE[slot.state] ?? STATE.missing;
+  const c = STATE(pal)[slot.state] ?? STATE(pal).missing;
 
   return (
     <View style={[s.card, slot.state !== 'ok' && slot.state !== 'missing' && { borderColor: c.color }]}>
@@ -133,7 +139,7 @@ function Slot({ slot, shareable }: { slot: any; shareable?: boolean }) {
       {slot.documentId ? (
         <View style={s.actions}>
           <TouchableOpacity style={[s.view, { flex: 1 }]} onPress={open} disabled={busy}>
-            {busy ? <ActivityIndicator color="#F59E0B" /> : <Text style={s.viewText}>{t('compliance.view')}</Text>}
+            {busy ? <ActivityIndicator color={pal.accent} /> : <Text style={s.viewText}>{t('compliance.view')}</Text>}
           </TouchableOpacity>
           {shareable ? (
             <TouchableOpacity style={[s.view, s.share]} onPress={share} disabled={busy}>
@@ -158,7 +164,7 @@ function Slot({ slot, shareable }: { slot: any; shareable?: boolean }) {
               startInLoadingState
               renderLoading={() => (
                 <View style={s.modalLoad}>
-                  <ActivityIndicator color="#F59E0B" size="large" />
+                  <ActivityIndicator color={pal.accent} size="large" />
                 </View>
               )}
             />
@@ -170,18 +176,20 @@ function Slot({ slot, shareable }: { slot: any; shareable?: boolean }) {
 }
 
 function Banner({ summary }: { summary: any }) {
+  const s = useS();
+  const { c: pal } = useTheme();
   const { t } = useTranslation();
   const gaps = summary?.gaps ?? 0;
   const soon = summary?.expiringSoon ?? 0;
   if (!gaps && !soon) {
     return (
-      <View style={[s.banner, { borderColor: '#10B981', backgroundColor: '#10B98112' }]}>
-        <Text style={[s.bannerText, { color: '#10B981' }]}>{t('compliance.allGood')}</Text>
+      <View style={[s.banner, { borderColor: pal.success, backgroundColor: pal.success + '12' }]}>
+        <Text style={[s.bannerText, { color: pal.success }]}>{t('compliance.allGood')}</Text>
       </View>
     );
   }
   const bad = gaps > 0;
-  const color = bad ? '#EF4444' : '#EAB308';
+  const color = bad ? pal.danger : pal.warning;
   const parts = [];
   if (gaps) parts.push(t('compliance.gaps', { count: gaps }));
   if (soon) parts.push(t('compliance.expiring', { count: soon }));
@@ -193,6 +201,8 @@ function Banner({ summary }: { summary: any }) {
 }
 
 export default function ComplianceScreen() {
+  const s = useS();
+  const { c: pal } = useTheme();
   const qc = useQueryClient();
   const { t } = useTranslation();
   const router = useRouter();
@@ -236,7 +246,7 @@ export default function ComplianceScreen() {
         refreshControl={
           <RefreshControl
             refreshing={active.isFetching}
-            tintColor="#F59E0B"
+            tintColor={pal.accent}
             onRefresh={() => {
               qc.invalidateQueries({ queryKey: ['compliance'] });
               qc.invalidateQueries({ queryKey: ['truck-documents'] });
@@ -244,7 +254,7 @@ export default function ComplianceScreen() {
           />
         }
       >
-        {active.isLoading && <ActivityIndicator color="#F59E0B" style={{ marginTop: 30 }} />}
+        {active.isLoading && <ActivityIndicator color={pal.accent} style={{ marginTop: 30 }} />}
         {active.error && <Text style={s.err}>{(active.error as Error).message}</Text>}
 
         {active.data?.summary && <Banner summary={active.data.summary} />}
@@ -271,8 +281,8 @@ export default function ComplianceScreen() {
                   {r.submittedAt ? new Date(r.submittedAt).toLocaleString() : '—'}
                 </Text>
               </View>
-              <View style={[s.pill, { backgroundColor: r.hasDefects ? '#EF444418' : '#10B98118' }]}>
-                <Text style={[s.pillText, { color: r.hasDefects ? '#EF4444' : '#10B981' }]}>
+              <View style={[s.pill, { backgroundColor: (r.hasDefects ? pal.danger : pal.success) + '18' }]}>
+                <Text style={[s.pillText, { color: r.hasDefects ? pal.danger : pal.success }]}>
                   {r.hasDefects ? t('compliance.defects', { count: r.defectCount ?? 0 }) : t('compliance.clean')}
                 </Text>
               </View>

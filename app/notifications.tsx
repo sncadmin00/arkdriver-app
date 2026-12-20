@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -6,36 +6,42 @@ import { useEffect, useState } from 'react';
 import { readMap, markRead, visible } from '@/lib/announcements';
 import { useQuery } from '@tanstack/react-query';
 import { fetchCompliance, fetchTruckDocuments, fetchAnnouncements } from '@/lib/api';
+import { makeStyles, useTheme, type Palette } from '@/lib/theme';
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#1F2937' },
-  container: { flex: 1, backgroundColor: '#0B0F14' },
-  header: { backgroundColor: '#1F2937', paddingHorizontal: 20, paddingBottom: 14 },
-  back: { color: '#F59E0B', fontSize: 15, marginBottom: 8 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#FFFFFF' },
+const useS = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.bar },
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { backgroundColor: c.bar, paddingHorizontal: 20, paddingBottom: 14 },
+  back: { color: c.accentText, fontSize: 15, marginBottom: 8 },
+  title: { fontSize: 24, fontWeight: 'bold', color: c.text },
   body: { padding: 20, paddingBottom: 40 },
-  section: { color: '#6B7280', fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 10, marginTop: 16 },
-  card: { backgroundColor: '#1F2937', borderRadius: 12, borderColor: '#374151', borderWidth: 1, overflow: 'hidden' },
-  row: { padding: 15, borderBottomColor: '#374151', borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center' },
+  section: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginBottom: 10, marginTop: 16 },
+  card: { backgroundColor: c.card, borderRadius: 12, borderColor: c.border, borderWidth: 1, overflow: 'hidden' },
+  row: { padding: 15, borderBottomColor: c.border, borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center' },
   last: { borderBottomWidth: 0 },
   dot: { width: 8, height: 8, borderRadius: 4, marginRight: 12 },
-  label: { color: '#E5E7EB', fontSize: 14, flex: 1, paddingRight: 10 },
+  label: { color: c.text, fontSize: 14, flex: 1, paddingRight: 10 },
   state: { fontSize: 12, fontWeight: '600' },
-  annTitle: { color: '#E5E7EB', fontSize: 14, fontWeight: '600', flex: 1 },
+  annTitle: { color: c.text, fontSize: 14, fontWeight: '600', flex: 1 },
   annHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pin: { fontSize: 12 },
-  annDate: { color: '#6B7280', fontSize: 11 },
+  annDate: { color: c.textMuted, fontSize: 11 },
   annFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, width: '100%' },
-  newDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#F59E0B' },
-  annBody: { color: '#9CA3AF', fontSize: 13, marginTop: 4, lineHeight: 18 },
-  empty: { color: '#6B7280', textAlign: 'center', marginTop: 50, fontSize: 14 },
-  link: { color: '#F59E0B', fontWeight: '600', fontSize: 14, textAlign: 'center', paddingVertical: 14 },
-});
+  newDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent },
+  annBody: { color: c.textSecondary, fontSize: 13, marginTop: 4, lineHeight: 18 },
+  empty: { color: c.textMuted, textAlign: 'center', marginTop: 50, fontSize: 14 },
+  link: { color: c.accentText, fontWeight: '600', fontSize: 14, textAlign: 'center', paddingVertical: 14 },
+}));
 
-const COLOR = { expired: '#EF4444', soon: '#EAB308', missing: '#6B7280' };
-const SEVERITY = { info: '#9CA3AF', warning: '#EAB308', critical: '#EF4444' };
+
+const stateColors = (p: Palette): Record<string, string> => ({ expired: p.danger, soon: p.warning, missing: p.textMuted });
+const severityColors = (p: Palette): Record<string, string> => ({ info: p.textSecondary, warning: p.warning, critical: p.danger });
 
 export default function Notifications() {
+  const s = useS();
+  const { c: pal } = useTheme();
+  const COLOR = stateColors(pal);
+  const SEVERITY = severityColors(pal);
   const router = useRouter();
   const { t } = useTranslation();
 
@@ -83,9 +89,9 @@ export default function Notifications() {
             <View style={s.card}>
               {slots.map((x, i) => (
                 <View key={x.key} style={[s.row, i === slots.length - 1 && s.last]}>
-                  <View style={[s.dot, { backgroundColor: COLOR[x.state] ?? '#6B7280' }]} />
+                  <View style={[s.dot, { backgroundColor: COLOR[x.state] ?? pal.textMuted }]} />
                   <Text style={s.label}>{x.label}</Text>
-                  <Text style={[s.state, { color: COLOR[x.state] ?? '#6B7280' }]}>
+                  <Text style={[s.state, { color: COLOR[x.state] ?? pal.textMuted }]}>
                     {x.state === 'soon' && typeof x.daysUntilExpiry === 'number'
                       ? t('notifications.expiring', { count: x.daysUntilExpiry })
                       : x.stateLabel ?? t(`notifications.${x.state}`)}
